@@ -1,9 +1,11 @@
 import { save } from '../store.ts'
-import { complete, hit, hitsToOpen, jarSize, question, shuffle, speeds, type Progress } from './lesson.ts'
+import { complete, hit, hitsToOpen, playingLevels, rating, question, shuffle, speeds, type Progress } from './lesson.ts'
 import { recordReturn, recordTap, startTurn, totalWrong, type Turn } from './history.ts'
 import { center, motion, type Effects } from './effects.ts'
 import type { Sound } from './sound.ts'
 import { cues, type Cue } from './cues.ts'
+import { steps } from './path.ts'
+import { stars } from './map.ts'
 import { frames } from './frames.ts'
 
 const art = (name: string, css = '') => `<img class="${css}" alt="" src="./art/${name}.webp">`
@@ -30,6 +32,8 @@ export class NumberPop {
   private sound: Sound
   private fx: Effects
   private home: () => void
+  private openMap: () => void
+  private result?: { index: number, stars: number }
   private timers = new Set<number>()
   private phase: 'ready' | 'wave' | 'pop' | 'prize' | 'party' = 'ready'
   private task?: Turn
@@ -38,12 +42,13 @@ export class NumberPop {
   private lastTap = 0
   private swing?: Animation
 
-  constructor(root: HTMLElement, state: Progress, sound: Sound, effects: Effects, home: () => void) {
+  constructor(root: HTMLElement, state: Progress, sound: Sound, effects: Effects, home: () => void, openMap: () => void) {
     this.root = root
     this.state = state
     this.sound = sound
     this.fx = effects
     this.home = home
+    this.openMap = openMap
   }
 
   private later(ms: number, run: () => void) {
@@ -69,12 +74,13 @@ export class NumberPop {
   }
 
   start(greet = false) {
+    void this.sound.startMusic()
     this.root.innerHTML = `
       <button id="home" aria-label="Home" class="round white">${icon('house')}</button>
       <div id="scene"></div>`
     this.root.querySelector<HTMLButtonElement>('#home')!.onclick = this.home
     if (this.phase === 'party') this.party(false)
-    else if (this.state.jar === jarSize) this.prize()
+    else if (this.state.jar === this.state.goal) this.prize()
     else {
       const intro = greet && !this.state.practice.turns && this.sound.enabled
       this.field()
@@ -96,9 +102,11 @@ export class NumberPop {
   private field() {
     this.phase = 'ready'
     this.scene.innerHTML = `
+      ${playingLevels(this.state.settings) ? `<div class="level-now outline">Level ${this.state.path.step + 1}</div>` : ''}
       <div id="pilot">${art('pilot')}</div>
-      <div id="jar" role="progressbar" aria-label="Confetti jar" aria-valuemin="0" aria-valuemax="${jarSize}">
+      <div id="jar" role="progressbar" aria-label="Confetti jar" aria-valuemin="0" aria-valuemax="${this.state.goal}">
         ${art('jar')}${art('full', 'fill')}${art('star', 'jar-star')}
+        <span class="outline jar-count"></span>
       </div>
       ${art('clouds', 'clouds')}
       <div id="balloons"></div>
@@ -121,8 +129,10 @@ export class NumberPop {
     const jar = this.scene.querySelector<HTMLElement>('#jar')!
     const count = this.state.jar
     jar.setAttribute('aria-valuenow', String(count))
-    // Each stop corresponds to the same glass silhouette on the two sprites.
-    jar.style.setProperty('--cut', [105, 81, 67, 53, 39, 25, 0][count] + '%')
+    const goal = this.state.goal
+    jar.querySelector('.jar-count')!.textContent = count + ' / ' + goal
+    const edge = count === goal ? 0 : count === 0 ? 105 : 94 - 83 * count / goal
+    jar.style.setProperty('--cut', edge + '%')
   }
 
   private wave(first = false) {
@@ -171,6 +181,7 @@ export class NumberPop {
   }
 
   onSoundChange() {
+    void this.sound.startMusic()
     if (this.phase === 'wave') this.prompt()
     if (this.phase === 'prize') void this.sound.say('tap')
   }
@@ -217,6 +228,7 @@ export class NumberPop {
     }
 
     this.phase = 'pop'
+    void this.sound.effect('pop', .96 + Math.random() * .12)
     this.cancelTimers()
     const supported = totalWrong(task) > 0 || task.returned || task.hinted
     complete(this.state, task, supported || early)
@@ -239,7 +251,7 @@ export class NumberPop {
       this.scene.querySelector('#jar')!.classList.add('bounce')
       this.scene.querySelector<HTMLButtonElement>('#listen')!.hidden = true
     })
-    const full = this.state.jar === jarSize
+    const full = this.state.jar === this.state.goal
     // Don't cut a number off if a quick tap lands during the recording.
     const wait = Math.max(290, Math.max(1540, cues[number as Cue][1] * 1000 + 80) - (performance.now() - this.promptedAt))
     if (task.step !== undefined && (!this.state.path.shown.includes(number) || task.hinted)) {
@@ -260,7 +272,7 @@ export class NumberPop {
     void this.sound.say(cue)
     const proceed = () => {
       this.cancelTimers()
-      this.sound.stop()
+      this.sound.stopVoice()
       model.remove()
       if (full) this.afterPop(true, false, 90)
       else this.nextWave()
@@ -306,10 +318,14 @@ export class NumberPop {
     onTap(toy, () => {
       if (this.phase !== 'prize') return
       this.sound.unlock()
+      void this.sound.effect('thump', .94 + this.state.hits * .075)
+      const index = this.state.path.step
+      const score = rating(this.state)
       const opened = hit(this.state)
       save(this.state)
       if (opened) {
         this.cancelTimers()
+        if (playingLevels(this.state.settings)) this.result = { index, stars: score }
         this.party(true)
         return
       }
@@ -333,12 +349,19 @@ export class NumberPop {
 
   private party(celebrate: boolean) {
     this.phase = 'party'
+    const result = this.result
+    const next = result && result.index < steps.length - 1
     this.scene.innerHTML = `
-      <div class="party">
+      <div class="party${result ? ' level-won' : ''}">
         ${art('pilot', 'winner')}${sparkles}
-        <h2 class="outline">You did it, Oliver!</h2>
-        <button id="again" class="action"><svg aria-hidden="true"><use href="#triangle"/></svg>Again</button>
+        ${result ? stars(result.stars) : ''}
+        <h2 class="outline">${result ? 'Level ' + (result.index + 1) + ' complete!' : 'You did it, Oliver!'}</h2>
+        <div class="party-actions">
+          ${result ? '<button id="to-map" class="white"><img src="./art/star.webp" alt="">Levels</button>' : ''}
+          <button id="again" class="action">${icon('triangle')}${next ? 'Next' : 'Again'}</button>
+        </div>
       </div>`
+    if (result) this.scene.querySelector<HTMLButtonElement>('#to-map')!.onclick = this.openMap
     if (celebrate) {
       void this.sound.say('hooray')
       this.fx.burst(innerWidth * .5, innerHeight * .48, 340, true)
@@ -354,8 +377,12 @@ export class NumberPop {
       this.cancelTimers()
       this.fx.clear()
       this.sound.unlock()
-      this.field()
-      this.wave()
+      this.result = undefined
+      if (this.state.jar === this.state.goal) this.prize()
+      else {
+        this.field()
+        this.wave()
+      }
     }
   }
 }

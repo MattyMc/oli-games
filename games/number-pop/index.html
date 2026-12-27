@@ -56,7 +56,12 @@
         </div>
         <button class="action" id="play"><svg aria-hidden="true"><use href="#triangle"/></svg>Play</button>
       </article>
+      <button id="levels" class="white" hidden>
+        <img src="./art/star.webp" alt=""><span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </section>
+    <section id="map" aria-label="My Levels" hidden></section>
     <section id="game" aria-label="Number Pop!" hidden></section>
     <div id="controls">
       <button class="round white" id="sound" aria-label="Mute sound"><svg><use href="#volume"/></svg></button>
@@ -94,8 +99,8 @@
           <div id="modes" class="segment"></div>
           <div id="guided" hidden>
             <div class="step-picker">
-              <label>Level<select id="level"></select></label>
-              <label>Step<select id="step"></select></label>
+              <label>Topic<select id="level"></select></label>
+              <label>Level<select id="step"></select></label>
             </div>
             <div id="focus-stars"></div>
             <p id="path-help"></p>
@@ -118,9 +123,22 @@
           <p id="choices-help"></p>
         </fieldset>
         <fieldset>
+          <legend>Pops per round</legend>
+          <div id="lengths" class="segment"></div>
+          <p>Every pop fills the jar, even with help.</p>
+        </fieldset>
+        <fieldset>
           <legend>Float time</legend>
           <div id="pace" class="segment"></div>
           <p>Missed balloons come back with the same number.</p>
+        </fieldset>
+        <fieldset class="audio-prefs">
+          <legend>Audio</legend>
+          <div>
+            <label><input type="checkbox" name="music"><span>Music</span></label>
+            <label><input type="checkbox" name="effects"><span>Sound effects</span></label>
+          </div>
+          <p>The speaker button mutes everything, including spoken numbers.</p>
         </fieldset>
       </section>
       <section id="progress" class="parent-view" aria-label="Oliver’s progress" hidden></section>

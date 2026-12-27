@@ -13,7 +13,7 @@ function answer(s, helped = false) {
   turn.hinted = helped
   recordTap(s.history, turn, q.target, false)
   complete(s, q, helped)
-  while (s.jar === jarSize) hit(s)
+  while (s.jar === s.goal) hit(s)
   return q
 }
 
@@ -23,7 +23,8 @@ test('first lesson introduces only 10, 20 and 30, then builds 11 and 21 on famil
   assert.deepEqual(s.path.finds, {})
   assert.deepEqual(answer(s).numbers.sort(), [10, 20])
   assert.equal(answer(s).target, 30)
-  for (let i = 0; i < 12 && !s.path.step; i++) {
+  for (let i = 3; i < jarSize; i++) {
+    assert.equal(s.path.step, 0)
     assert.ok(answer(s).numbers.every(n => [10,20,30].includes(n)))
   }
   assert.equal(s.path.step, 1)
@@ -72,19 +73,22 @@ test('tens grow one at a time with earlier tens in between', () => {
     assert.ok(first.numbers.includes(n-10))
     assert.ok(answer(s).target < n)
     assert.equal(answer(s).target,n)
+    for (let turn = 3; turn < jarSize; turn++) {
+      assert.ok(answer(s).numbers.every(option => option <= n))
+    }
   }
   assert.deepEqual(steps[s.path.step].focus,[13,23])
 })
 
-test('solo and assisted answers earn rewards while leaving stars and step intact', () => {
+test('listening mode and assisted choices earn confetti without counting as independent finds', () => {
   const s = initial()
   configure(s,{...s.settings, choices:'1'})
-  for (let i=0;i<6;i++) answer(s)
+  for (let i=0;i<jarSize;i++) answer(s)
   assert.equal(s.parties,1)
   assert.deepEqual(s.path.finds,{})
   configure(s,{...s.settings, choices:'2'})
   for (let i=0;i<6;i++) answer(s,true)
-  assert.equal(s.parties,2)
+  assert.equal(s.parties,1)
   assert.equal(s.path.step,0)
   assert.deepEqual(s.path.finds,{})
   answer(s)

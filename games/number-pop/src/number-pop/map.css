@@ -1,0 +1,135 @@
+/* The five stops share one 4:3 sky. The route is behind the tappable balloons. */
+#map {
+  position: absolute; inset: 0; overflow: hidden; display: grid; place-items: center;
+  background: #0c91fc url('/art/sky.webp') center / 100% 100% no-repeat;
+}
+.map-home { position: absolute; top: var(--safe-y); left: var(--safe-x); z-index: 2; }
+.atlas {
+  --m: min(1vw, 1.32dvh);
+  width: calc(100 * var(--m)); aspect-ratio: 4 / 3; position: relative;
+}
+.atlas .outline { bottom: auto; -webkit-text-stroke-width: .174em; }
+.atlas h2 { top: 1.4%; font-size: calc(8.14 * var(--m)); }
+.star-sum {
+  top: 14.1%; display: flex; align-items: center; justify-content: center; gap: .25em;
+  font-size: calc(5.27 * var(--m));
+}
+.star-sum img { width: 1.04em; }
+.route { position: absolute; inset: 0; pointer-events: none; }
+.destination {
+  position: absolute; width: 14.25%; aspect-ratio: 1; border-radius: 50%;
+  top: 51.3%; translate: -50% -50%; container-type: inline-size;
+  transition: transform .2s var(--bounce);
+}
+.destination:nth-of-type(even) { top: 32.7%; }
+.destination .orb { width: 100%; position: absolute; top: 0; left: 0; }
+.destination .numeral { height: 103%; font-size: 70cqw; line-height: 1; }
+.destination.double .numeral { font-size: 58cqw; }
+.destination:disabled { cursor: default; }
+.destination:disabled .orb { filter: saturate(.48) brightness(1.29); }
+.destination.current .orb {
+  filter: drop-shadow(0 0 3px white) drop-shadow(0 0 4px white) drop-shadow(0 0 12px #fff976);
+}
+.current:has(.stars) .sparkle:nth-of-type(-n+2) { display: none; }
+.current::before {
+  content: ''; position: absolute; inset: -27%; border-radius: 50%;
+  background: repeating-conic-gradient(#fffd8a80 0deg, transparent 9deg 24deg);
+  mask-image: radial-gradient(closest-side, black 58%, transparent);
+  -webkit-mask-image: radial-gradient(closest-side, black 58%, transparent);
+}
+.destination .sparkle { width: 14%; top: -12%; left: 9%; pointer-events: none; }
+.destination .sparkle:nth-of-type(2) { width: 22%; top: -18%; left: 73%; animation-delay: -.9s; }
+.destination .sparkle:nth-of-type(3) { width: 20%; top: 77%; left: -9%; animation-delay: -.6s; }
+.destination .sparkle:nth-of-type(4) { width: 11%; top: 58%; left: 101%; animation-delay: -.3s; }
+.lock {
+  display: grid; place-items: center; width: 32%; aspect-ratio: 1;
+  position: absolute; bottom: 1%; right: 4%; background: white; border-radius: 50%;
+  color: #3441a6; box-shadow: 0 2px #97c5fb, 0 4px 7px #22238788;
+}
+.lock svg { width: 65%; height: 65%; }
+.stars {
+  display: flex; align-items: center; justify-content: center;
+  width: 81%; position: absolute; top: -18%; left: 9.5%;
+}
+.stars img { width: 35%; filter: drop-shadow(0 1px 1px #352564) drop-shadow(0 -1px 1px white); }
+.stars img:first-child { rotate: -13deg; }
+.stars img:nth-child(2) { translate: 0 -22%; }
+.stars img:last-child { rotate: 13deg; }
+.stars img.empty { filter: grayscale(1) sepia(.6) hue-rotate(175deg) brightness(1.1) drop-shadow(0 2px 1px #39269080); }
+.prev, .next {
+  --height: max(44px, calc(6.25 * var(--m)));
+  position: absolute; top: 47%; translate: 0 -50%; z-index: 1;
+}
+.prev { left: .6%; }
+.next { right: .6%; }
+.prev svg { rotate: 180deg; }
+.atlas .go {
+  --size: calc(6 * var(--m)); width: auto; min-width: 6em; padding-inline: .5em;
+  position: absolute; top: 81.1%; left: 50%; translate: -50% -50%; white-space: nowrap;
+}
+.map-pages {
+  position: absolute; top: 93.5%; left: 50%; translate: -50% -50%;
+  display: flex; justify-content: center;
+}
+.map-pages button { width: max(44px, calc(3.7 * var(--m))); aspect-ratio: 1; display: grid; place-items: center; }
+.map-pages button::after {
+  content: ''; display: block; width: 50%; aspect-ratio: 1; border-radius: 50%;
+  background: white; border: 2px solid var(--edge); box-shadow: 0 .19em .3em #241e875c;
+}
+.map-pages button[aria-pressed=true]::after {
+  scale: 1.25; border: 2px solid #fff; background: linear-gradient(#a1fa15, #30b900);
+  box-shadow: inset 0 0 0 2px #2a9900, 0 .19em .3em #241e875c;
+}
+.destination:enabled:active, #levels:active, #to-map:active { transform: scale(.94); }
+@media (hover: hover) { .destination:enabled:hover { transform: scale(1.07); } }
+
+#levels, #to-map {
+  display: flex; align-items: center; justify-content: center; gap: .26em; border-radius: 2em;
+  min-height: 44px; font-weight: 670; line-height: 1; padding: .15em .48em .15em .32em;
+}
+#levels {
+  position: absolute; top: 92%; left: 50%; translate: -50% -50%;
+  font-size: clamp(21px, 3.3 * var(--u), 52px); border-width: .08em;
+  box-shadow: 0 .105em #85c4f7, 0 .26em .28em #153a865e;
+}
+#levels img, #to-map img { width: 1.15em; }
+#levels svg { width: .75em; height: .75em; }
+#library:has(#levels:not([hidden])) #play { top: 77.5%; }
+#game .level-now {
+  left: calc(var(--safe-x) + max(54px, 7.2 * var(--u))); width: auto; top: var(--safe-y);
+  bottom: auto; line-height: max(46px, calc(5.94 * var(--u))); font-size: max(22px, 3.5 * var(--u));
+}
+#game .jar-count {
+  bottom: 103%; left: 0; font-size: calc(4 * var(--u)); line-height: 1;
+}
+.level-won .winner { top: 3%; width: min(24vw, 31dvh); }
+.level-won .stars { width: min(41vw, 53dvh); left: 50%; translate: -50% 0; top: 35%; }
+.level-won .stars img { animation: appear .52s var(--bounce) both; }
+.level-won .stars img:nth-child(2) { animation-delay: .23s; }
+.level-won .stars img:last-child { animation-delay: .46s; }
+.level-won .outline { bottom: 34%; font-size: calc(6 * var(--u)); }
+.party-actions {
+  position: absolute; display: flex; align-items: center; gap: calc(3 * var(--u));
+  left: 50%; bottom: 8%; translate: -50% 0;
+}
+.party-actions #again { position: relative; left: auto; bottom: auto; translate: none; }
+#to-map { font-size: max(22px, 4 * var(--u)); border-width: .09em; height: 2.05em; }
+@media (orientation: portrait) {
+  #map { background-size: auto 100%; }
+  .atlas { --m: 1vw; height: min(125vw, 76dvh); aspect-ratio: auto; }
+  .atlas h2 { font-size: min(12vw, 9dvh); }
+  .star-sum { font-size: 7vw; }
+  .atlas .go { --size: 8.5vw; }
+  #levels { font-size: min(6vw, 4dvh); top: 90%; }
+}
+@media (max-height: 550px), (max-width: 680px) {
+  .prev, .next { top: 64%; }
+  .map-pages button::after { width: 33%; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #library:has(#levels:not([hidden])) #play { top: 74%; --size: 9dvh; }
+  #levels { top: 91%; min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-won .stars img, .party-actions #again { animation: none; }
+}

@@ -1,4 +1,6 @@
 import { connectRoom, enableOffline, inRoom } from '../../../shared/room.ts'
+import { configure, playingLevels } from './number-pop/lesson.ts'
+import { showMap } from './number-pop/map.ts'
 import { NumberPop } from './number-pop/game.ts'
 import { Sound } from './number-pop/sound.ts'
 import { Effects, motion } from './number-pop/effects.ts'
@@ -7,6 +9,8 @@ import { load, save } from './store.ts'
 import type { Cue } from './number-pop/cues.ts'
 
 const home = document.querySelector<HTMLElement>('#library')!
+const map = document.querySelector<HTMLElement>('#map')!
+const levels = document.querySelector<HTMLButtonElement>('#levels')!
 const board = document.querySelector<HTMLElement>('#game')!
 const play = document.querySelector<HTMLButtonElement>('#play')!
 const mute = document.querySelector<HTMLButtonElement>('#sound')!
@@ -23,12 +27,22 @@ let offline = ''
 
 function updateAudio() {
   sound.enabled = state.settings.sound
+  sound.music = state.settings.music
+  sound.effects = state.settings.effects
   mute.setAttribute('aria-label', sound.enabled ? 'Mute sound' : 'Turn on sound')
   mute.querySelector('use')!.setAttribute('href', sound.enabled ? '#volume' : '#muted')
   if (!sound.enabled) sound.stop()
 }
 
-updateAudio()
+function updateTitle() {
+  updateAudio()
+  levels.hidden = !playingLevels(state.settings)
+  levels.querySelector('span')!.textContent = 'Level ' + (state.path.step + 1)
+  levels.setAttribute('aria-label', 'My Levels, level ' + (state.path.step + 1))
+}
+
+updateTitle()
+dialog.addEventListener('close', updateTitle)
 mute.onclick = () => {
   state.settings.sound = !state.settings.sound
   updateAudio()
@@ -43,6 +57,9 @@ function library() {
   pause.hidden = true
   board.hidden = true
   board.replaceChildren()
+  map.hidden = true
+  map.replaceChildren()
+  updateTitle()
   home.hidden = settings.hidden = false
   mute.hidden = false
   play.focus({ preventScroll: true })
@@ -66,13 +83,31 @@ function suspend() {
   mute.hidden = true
 }
 
-play.onclick = () => {
+function openMap() {
+  library()
+  sound.stop()
+  home.hidden = settings.hidden = true
+  map.hidden = false
+  showMap(map, state.path, library, step => {
+    if (step > state.path.unlocked) return
+    configure(state, state.settings, step)
+    save(state)
+    start()
+  })
+}
+
+levels.onclick = openMap
+play.onclick = start
+
+function start() {
+  map.hidden = true
+  map.replaceChildren()
   sound.stop()
   sound.unlock()
   fx.clear()
   home.hidden = settings.hidden = true
   board.hidden = false
-  active = new NumberPop(board, state, sound, fx, library)
+  active = new NumberPop(board, state, sound, fx, library, openMap)
   if (portrait.matches) suspend()
   else resume()
 }
@@ -90,12 +125,13 @@ document.addEventListener('visibilitychange', () => {
   suspend()
 })
 window.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && active) library()
+  if (event.key === 'Escape' && (active || !map.hidden)) library()
 })
 
 for (const button of home.querySelectorAll<HTMLButtonElement>('.sample')) {
   button.onclick = () => {
     sound.unlock()
+    void sound.effect('pop')
     void sound.say(Number(button.dataset.number) as Cue)
     const rect = button.querySelector('span')!.getBoundingClientRect()
     fx.burst(rect.x + rect.width / 2, rect.y + rect.height / 2, 22)

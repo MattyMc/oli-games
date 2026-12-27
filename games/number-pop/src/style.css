@@ -1,6 +1,7 @@
 @import '../../../shared/base.css';
 @import './number-pop/game.css';
 @import './number-pop/parents.css';
+@import './number-pop/map.css';
 
 :root {
   color: white;

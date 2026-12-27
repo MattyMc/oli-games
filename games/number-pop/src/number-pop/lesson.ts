@@ -1,11 +1,12 @@
 import { emptyHistory, type History } from './history.ts'
-import { advance, contrast, finished, newPath, steps, stepTarget, tens, type LearningPath } from './path.ts'
+import { contrast, newPath, rememberFind, steps, stepTarget, tens, type LearningPath } from './path.ts'
 
 export const ranges = {
   focus: [10, 30], teens: [10, 20], twenties: [20, 30], small: [1, 10], all: [1, 30],
 } as const
 export const speeds = { gentle: 14, steady: 10, quick: 7 } as const
-export const jarSize = 6
+export const lengths = [6, 12, 18] as const
+export const jarSize = 12
 export const hitsToOpen = 5
 
 export type Range = keyof typeof ranges | 'custom' | 'path' | 'tens'
@@ -15,6 +16,9 @@ export type Settings = {
   pace: keyof typeof speeds
   choices: 'auto' | '1' | '2' | '3'
   sound: boolean
+  music: boolean
+  effects: boolean
+  length: typeof lengths[number]
 }
 export interface Practice {
   turns: number
@@ -23,10 +27,17 @@ export interface Practice {
   sightings: Record<number, number>
   independent: number
 }
-export interface Progress {
-  settings: Settings
+export interface Round {
   jar: number
+  goal: number
   hits: number
+  attempts: number
+  first: number
+}
+
+export interface Progress extends Round {
+  settings: Settings
+  paused: Record<string, Round>
   parties: number
   practice: Practice
   history: History
@@ -37,25 +48,53 @@ export function beginner(): Practice {
   return { turns: 0, recent: [], review: [], sightings: {}, independent: 0 }
 }
 
+function freshRound(goal: number): Round {
+  return { jar: 0, hits: 0, goal, attempts: 0, first: 0 }
+}
+
+export function playingLevels(settings: Settings) {
+  return settings.range === 'path' && settings.choices !== '1'
+}
+
+function slot(settings: Settings, step: number) {
+  return playingLevels(settings) ? String(step) : 'practice'
+}
+
+// A full jar is a prize already earned, even after changing the round length.
+function useRound(state: Progress, key: string) {
+  const { jar, goal, hits, first, attempts } = state.paused[key] ?? freshRound(state.settings.length)
+  Object.assign(state, { jar, goal, hits, first, attempts })
+  if (jar < goal) state.goal = Math.max(state.settings.length, jar)
+  delete state.paused[key]
+}
+
 export function initial(): Progress {
   return {
-    settings: { range: 'path', custom: [], pace: 'steady', choices: 'auto', sound: true },
-    jar: 0, hits: 0, parties: 0, practice: beginner(), history: emptyHistory(), path: newPath(),
+    settings: { range: 'path', custom: [], pace: 'steady', choices: 'auto', sound: true,
+      music: true, effects: true, length: jarSize },
+    ...freshRound(jarSize), paused: {}, parties: 0, practice: beginner(), history: emptyHistory(), path: newPath(),
   }
 }
 
 export function configure(state: Progress, settings: Settings, step = state.path.step) {
   if (settings.range === 'custom' && !settings.custom.length) return
+  const before = slot(state.settings, state.path.step)
   if (settings.range === 'path' && step !== state.path.step && steps[step]) {
     state.path.step = step
-    if (finished(state.path, step)) delete state.path.finds[step]
+    state.path.unlocked = Math.max(state.path.unlocked, step)
     state.practice = beginner()
   }
   if (settings.range !== state.settings.range ||
       (settings.range === 'custom' && settings.custom.join() !== state.settings.custom.join())) {
     state.practice = beginner()
   }
+  const after = slot(settings, state.path.step)
+  const { jar, goal, hits, first, attempts } = state
   state.settings = settings
+  if (before !== after) {
+    if (jar) state.paused[before] = { jar, goal, hits, first, attempts }
+    useRound(state, after)
+  } else if (jar < goal) state.goal = Math.max(jar, settings.length)
 }
 
 const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
@@ -130,12 +169,16 @@ export function question(state: Progress): Question {
     ...(guided ? { step: state.path.step } : {}) }
 }
 
-// Called once per completed prompt. A supported pop always earns the same reward.
+// Count each completed prompt once. A supported pop fills the jar too.
 export function complete(state: Progress, task: Question, supported: boolean) {
-  if (state.jar === jarSize) return
+  if (state.jar >= state.goal) return
   const p = state.practice
   const n = task.target
   state.jar++
+  if (task.numbers.length > 1) {
+    state.attempts++
+    if (!supported) state.first++
+  }
   p.turns++
   p.sightings[n] = (p.sightings[n] ?? 0) + 1
   p.recent = [n, ...p.recent].slice(0, 2)
@@ -146,18 +189,30 @@ export function complete(state: Progress, task: Question, supported: boolean) {
   } else if (task.numbers.length > 1) {
     p.independent++
     if (state.settings.range === 'path' && task.step === state.path.step) {
-      advance(state.path, n)
-      // Start the final rotation evenly. Earlier lessons lean heavily on 10 and 20.
-      if (task.step !== state.path.step && !steps[state.path.step].focus.length) p.sightings = {}
+      rememberFind(state.path, n)
     }
   }
 }
 
+// The warm-up is excluded. Help always fills the jar and can never take away a star.
+export function rating(round: Round) {
+  const share = round.attempts ? round.first / round.attempts : 0
+  return share >= .85 ? 3 : share >= .6 ? 2 : 1
+}
+
 export function hit(state: Progress) {
-  if (state.jar !== jarSize) return false
-  if (++state.hits < hitsToOpen) return false
-  state.hits = 0
-  state.jar = 0
+  if (state.jar !== state.goal) return false
+  state.hits++
+  if (state.hits < hitsToOpen) return false
   state.parties++
+  if (playingLevels(state.settings)) {
+    const { path } = state
+    const index = path.step
+    path.stars[index] = Math.max(path.stars[index] ?? 0, rating(state))
+    path.step = Math.min(index + 1, steps.length - 1)
+    path.unlocked = Math.max(path.unlocked, path.step)
+    if (index !== path.step) state.practice = beginner()
+  }
+  useRound(state, slot(state.settings, state.path.step))
   return true
 }

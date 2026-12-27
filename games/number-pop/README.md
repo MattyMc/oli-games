@@ -13,35 +13,48 @@ Turn the iPad sideways and tap **Play** with the volume up. The pilot welcomes O
 
 ## Playing together
 
-- **Learning path** starts with 10, 20 and 30. Auto offers one warm-up balloon, then two choices. After two independent choices it can grow to three. A pop that took extra help earns the same reward and schedules a review. Oliver can always try again.
+- **Learning path** starts with 10, 20 and 30. Auto offers one warm-up balloon, then two choices. After two independent choices it can grow to three. A pop that took extra help still earns confetti and schedules a review. Oliver can always try again.
 - **Timing** comes from the balloons. They rise, linger, and fall. A missed wave repeats the same target and positions with a hint. A wrong tap gives a gentle bounce. A second one reveals the number and highlights its balloon. Every correct tap earns confetti, including assisted finds.
-- **Rewards** come after six pops. Tap the piñata five times, then choose **Again** or **Home**. Current jar contents and piñata taps carry over between sessions.
+- **Rewards** come after 12 pops by default. The counter above the jar shows how many are in it. Tap the piñata five times to see the stars and unlock the next level. Choose **Next** to keep going or **Levels** to explore.
+- **Audio** includes quiet instrumental music, a pop for a correct balloon and a different sound for tapping the piñata. Music gets softer under speech. Scroll down in **Practice** to switch **Music** and **Sound effects** off independently. The speaker mutes everything.
 - **Reduced Motion** keeps the balloons stationary during each timed wave. If audio is unavailable, a visual number cue lets play continue.
 
 ## Learning path
 
-Open the gear on the title screen and choose **Practice → Learning path**. Choose any **Level** and **Step** and tap **Save**, or let the game move ahead by itself.
+Tap the **Level** button under **Play** to open **My Levels**. There are 25 levels across five pages. The green balloon marks the suggested level. Tap a balloon to play it. The stars above each balloon are Oliver’s best result. The counter at the top adds up all 75 possible stars.
 
-| Level | What Oliver practises |
+Parents can open the gear and choose **Practice → Learning path**. Select a **Topic** and **Level**, then **Save** to jump ahead. This opens access to that level and earlier levels without awarding unearned stars.
+
+| Levels and topic | What Oliver practises |
 | --- | --- |
 | 1. First tens | Recognise 10, 20 and 30 as one, two and three groups of ten. |
-| 2. Add ones | See what changes from 10 to 11 and 20 to 21. Compare 11 with 21, then try 12 and 22. |
-| 3. Bigger tens | Add 40, 50, 60, 70, 80, 90 and 100 one at a time, with earlier tens in between. |
-| 4. Teens & twenties | Compare 13 and 23, 14 and 24, and so on through 19 and 29. The ones stay the same while the tens change. |
-| 5. Teens or tens? | Listen for the difference between 13 and 30, 14 and 40, and so on through 19 and 90. |
-| 6. Mixed review | Keep playing with 10–30 and every multiple of ten through 100. The rotation starts fresh so the early numbers still come up. |
+| 2–3. Add ones | See what changes from 10 to 11 and 20 to 21. Compare 11 with 21, then try 12 and 22. |
+| 4–10. Bigger tens | Add 40, 50, 60, 70, 80, 90 and 100 one at a time, with earlier tens in between. |
+| 11–17. Teens & twenties | Compare 13 and 23, 14 and 24, and so on through 19 and 29. The ones stay the same while the tens change. |
+| 18–24. Teens or tens? | Listen for the difference between 13 and 30, 14 and 40, and so on through 19 and 90. |
+| 25. Mixed review | Keep playing with 10–30 and every multiple of ten through 100. The rotation starts fresh so the early numbers still come up. |
 
 When Oliver pops a new number on the path, the guide explains it with dots in two rows of five. For 21 he sees two full blue frames and one orange dot. The game also shows the explanation after a highlighted hint. No timer runs during the explanation. Tap the picture to continue early.
 
-Each correct first choice among multiple balloons earns a star for the current focus number. Solo balloons, very early taps, hints, extra waves and corrected answers all earn confetti but do not add stars. Two stars per focus number move the lesson ahead. The jar runs independently of the lesson. No star is lost on a mistake. The parent view keeps partial steps when you switch activities. Selecting a completed step lets Oliver play it again.
+### Earning stars
 
-The sequence draws on the NCETM guides to [groups of ten](https://ncetm.org.uk/classroom-resources/primm-108-composition-of-numbers-multiples-of-10-up-to-100/) and [how teens are made](https://ncetm.org.uk/classroom-resources/primm-110-composition-of-numbers-11-19/), and the IES guidance on [building from what a child already knows](https://ies.ed.gov/ncee/WWC/PracticeGuide/18). The order and two-star rule are game design choices. Use the stars as a guide for what to practise, since a correct tap can also be a guess.
+- **One star** for finishing a level. This always unlocks the next one. The last level can be played as often as Oliver likes.
+- **Two stars** for at least 60% independent first choices.
+- **Three stars** for at least 85% independent first choices.
+
+The level rating counts completed turns with two or more balloons. A tap before the number has had time to play, a hint, a repeat wave or a corrected answer still fills the jar. These turns count as supported. The solo warm-up is excluded. Replaying can only improve the saved stars.
+
+Every level keeps its own jar and piñata taps when Oliver switches levels. The first time this version opens, each completed lesson in the older learning path gets a completion star. An older full six-pop jar stays full.
+
+The sequence draws on the NCETM guides to [groups of ten](https://ncetm.org.uk/classroom-resources/primm-108-composition-of-numbers-multiples-of-10-up-to-100/) and [how teens are made](https://ncetm.org.uk/classroom-resources/primm-110-composition-of-numbers-11-19/), and the IES guidance on [building from what a child already knows](https://ies.ed.gov/ncee/WWC/PracticeGuide/18). The order and star thresholds are game design choices. Use the stars as a guide for what to practise, since a correct tap can also be a guess.
 
 ## Choosing questions
 
 Under **Practice → Pick a range**, choose **10–30**, **10–20**, **20–30**, **1–10**, **1–30** or **Tens**. Tens uses only multiples of ten from 10 to 100. The 1–30 range favours double digits on four out of five regular turns. For a hand-picked set, tap **Custom**, select the exact numbers, then **Save**. Every balloon comes from that set.
 
-Choose **2** or **3** balloons to skip the warm-up, or **1** for listening practice without advancing through the path. The game uses as many distinct choices as the set allows. Float times are 14, 10 or 7 seconds. Changing the number set keeps the jar and history. The close button discards unsaved changes.
+Choose **2** or **3** balloons to skip the warm-up, or **1** for listening practice without advancing through the path. The game uses as many distinct choices as the set allows. Float times are 14, 10 or 7 seconds. Under **Pops per round**, choose **6**, **12** or **18**. A full jar stays full when changing the goal.
+
+Fixed ranges, custom sets and one-balloon listening share a separate practice jar. They keep the piñata reward and practice history. Switch back to the learning path with two, three or automatic choices to continue earning level stars. The close button discards unsaved changes.
 
 ## Reading Oliver’s progress
 
@@ -57,9 +70,9 @@ On the first update, the original 1–30 default or the previous 10–30 default
 
 ## Privacy and storage
 
-All artwork, speech and code ship together. The guide and number voices are generated audio. The game makes no requests to third-party services, requires no microphone or account, and includes no analytics. Only the static files need to be hosted. A host may have its own access logs.
+All artwork, speech and code ship together. The guide and number voices, original music and effects are generated audio. The game makes no requests to third-party services, requires no microphone or account, and includes no analytics. Only the static files need to be hosted. A host may have its own access logs.
 
-The app saves settings, jar progress, celebrations and practice history in local storage under `olivers-games.number-pop.v1`. App assets live in Cache Storage. Clearing site data, deleting the app, switching addresses or device storage eviction can remove local progress or cached files. There is no cloud backup. When storage is disabled, the game continues for the current session.
+The app saves settings, level unlocks, best stars, unfinished rounds, celebrations and practice history in local storage under `olivers-games.number-pop.v1`. App assets live in Cache Storage. Clearing site data, deleting the app, switching addresses or device storage eviction can remove local progress or cached files. There is no cloud backup. When storage is disabled, the game continues for the current session.
 
 ## Development
 

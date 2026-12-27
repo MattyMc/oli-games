@@ -18,6 +18,8 @@ test('a chosen 10–30 range gives one warm-up then three choices after two inde
     seen.add(q.target)
     complete(s, q, false)
   }
+  assert.equal(s.jar, 6)
+  for (let i = 6; i < jarSize; i++) complete(s, question(s), false)
   assert.equal(s.jar, jarSize)
 })
 
@@ -32,7 +34,6 @@ test('an assisted pop earns confetti and schedules a review two turns later', ()
     assert.notEqual(assisted.target, q.target)
     complete(s, q, false)
   }
-  while (s.jar) hit(s)
   assert.equal(question(s).target, assisted.target)
 })
 
@@ -57,11 +58,14 @@ test('a range change resets the prompt sequence and keeps all earned confetti', 
   const s = initial()
   for (let i=0; i<5; i++) complete(s, question(s), i===4)
   configure(s, {...s.settings, range: 'twenties'})
-  assert.equal(s.jar, 5)
+  assert.equal(s.paused[0].jar, 5)
+  assert.equal(s.jar, 0)
   const q = question(s)
   assert.deepEqual(q.numbers, [q.target])
   assert.ok(q.target >= 20 && q.target <= 30)
   assert.deepEqual(s.practice.review, [])
+  configure(s, {...s.settings, range: 'path'})
+  assert.equal(s.jar, 5)
 })
 
 test('each range stays in bounds, every number has a voice, and 10–30 gets extra practice', () => {

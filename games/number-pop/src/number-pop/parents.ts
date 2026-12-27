@@ -1,6 +1,6 @@
 import { save } from '../store.ts'
-import { configure, ranges, speeds, type Progress, type Settings } from './lesson.ts'
-import { finished, levels, playableNumbers, starsNeeded, steps } from './path.ts'
+import { configure, lengths, ranges, speeds, type Progress, type Settings } from './lesson.ts'
+import { finished, topics, playableNumbers, totalStars, steps } from './path.ts'
 import { recentMixUps, totalWrong, type History, type Turn } from './history.ts'
 
 function radios(name: string, items: [string, string][]) {
@@ -20,7 +20,7 @@ const when = new Intl.DateTimeFormat(undefined, {
 
 function recentTurn(turn: Turn) {
   const notes = [
-    turn.step !== undefined && levels[steps[turn.step].level],
+    turn.step !== undefined && 'Level ' + (turn.step + 1) + ' · ' + topics[steps[turn.step].level],
     turn.visual && 'Visual prompt', turn.early && 'Early tap',
     turn.returned && 'Extra wave', turn.hinted && 'Hint',
     turn.replays && `${turn.replays} replay${turn.replays === 1 ? '' : 's'}`,
@@ -98,7 +98,10 @@ export function parentSettings(dialog: HTMLDialogElement, state: Progress) {
   form.querySelector('#modes')!.innerHTML = radios('mode',
     [['path', 'Learning path'], ['range', 'Pick a range'], ['custom', 'Custom']])
   form.querySelector('#ranges')!.innerHTML = radios('range', [...rangeNames, ['tens', 'Tens']])
-  levels.forEach((name, i) => level.add(new Option((i + 1) + '. ' + name, String(i))))
+  const music = form.querySelector<HTMLInputElement>('[name="music"]')!
+  const effects = form.querySelector<HTMLInputElement>('[name="effects"]')!
+  form.querySelector('#lengths')!.innerHTML = radios('length', lengths.map(n => [String(n), String(n)]))
+  topics.forEach((name, i) => level.add(new Option((i + 1) + '. ' + name, String(i))))
   form.querySelector('#choices')!.innerHTML = radios('choices', [['auto', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3']])
   form.querySelector('#pace')!.innerHTML = radios('pace', Object.entries(speeds).map(([key, seconds]) =>
     [key, key[0].toUpperCase() + key.slice(1) + ' · ' + seconds + 's']))
@@ -119,7 +122,7 @@ export function parentSettings(dialog: HTMLDialogElement, state: Progress) {
     step.replaceChildren()
     for (const i of indices) {
       const prefix = finished(state.path, i) ? '✓ ' : ''
-      step.add(new Option(prefix + steps[i].label, String(i)))
+      step.add(new Option(prefix + (i + 1) + '. ' + steps[i].label, String(i)))
     }
     const next = indices.find(i => !finished(state.path, i)) ?? indices[0]
     step.value = String(indices.includes(current) ? current : next)
@@ -128,19 +131,14 @@ export function parentSettings(dialog: HTMLDialogElement, state: Progress) {
 
   function showStep() {
     const index = Number(step.value)
-    const { focus } = steps[index]
+    const earned = state.path.stars[index] ?? 0
     const stars = form.querySelector<HTMLElement>('#focus-stars')!
-    stars.hidden = !focus.length
-    stars.innerHTML = focus.map(n => {
-      const earned = state.path.finds[index]?.[n] ?? 0
-      return `<span aria-label="${n}, ${earned} of ${starsNeeded} stars">${n}
-        <b>${'★'.repeat(earned)}${'☆'.repeat(starsNeeded - earned)}</b></span>`
-    }).join('')
-    form.querySelector('#path-help')!.textContent = !focus.length
-      ? 'Ongoing practice with 10–30 and every ten through 100.'
-      : group('choices').value === '1' ? 'One balloon is for listening. Pick Auto, 2 or 3 to move ahead.'
-      : finished(state.path, index) ? 'This step is complete. Save to play it again.'
-      : 'Two first-try finds per number move Oliver to the next step.'
+    stars.innerHTML = `<span>Level ${index + 1}<b aria-label="${earned} of 3 stars">${'★'.repeat(earned)}${'☆'.repeat(3-earned)}</b></span>
+      <span>${totalStars(state.path)} of ${3 * steps.length} stars</span>`
+    form.querySelector('#path-help')!.textContent = group('choices').value === '1'
+      ? 'One balloon is for listening. Pick Auto, 2 or 3 to earn stars.'
+      : index > state.path.unlocked ? 'Saving opens this level and earlier levels on the map.'
+      : 'Finishing unlocks the next level. First tries earn extra stars at 60% and 85%.'
   }
 
   let fromMixUps = false
@@ -210,6 +208,8 @@ export function parentSettings(dialog: HTMLDialogElement, state: Progress) {
       range: (mode === 'range' ? group('range').value : mode) as Settings['range'],
       choices: group('choices').value as Settings['choices'],
       pace: group('pace').value as Settings['pace'],
+      length: Number(group('length').value) as Settings['length'],
+      music: music.checked, effects: effects.checked,
     }, Number(step.value))
     save(state)
     dialog.close()
@@ -222,6 +222,9 @@ export function parentSettings(dialog: HTMLDialogElement, state: Progress) {
     group('range').value = preset ? range : 'focus'
     group('choices').value = choices
     group('pace').value = pace
+    group('length').value = String(state.settings.length)
+    music.checked = state.settings.music
+    effects.checked = state.settings.effects
     level.value = String(steps[state.path.step].level)
     populateSteps()
     fromMixUps = false

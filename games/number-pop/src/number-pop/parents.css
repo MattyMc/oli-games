@@ -90,7 +90,6 @@ summary { cursor: pointer; color: #344ec2; padding: 14px 0; font-weight: 610; fo
 @media (max-height: 820px) {
   #practice:has(#custom:not([hidden])) fieldset { margin-top: 10px; }
   #practice:has(#custom:not([hidden])) legend { margin-bottom: 4px; }
-  #practice:has(#custom:not([hidden])) fieldset:last-child p { display: none; }
   #practice:has(#custom:not([hidden])) .segment span { min-height: 44px; }
 }
 @media (max-height: 650px) {
@@ -122,7 +121,7 @@ summary { cursor: pointer; color: #344ec2; padding: 14px 0; font-weight: 610; fo
 }
 
 #ranges { margin-top: 12px; }
-.step-picker { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; margin-top: 10px; }
+.step-picker { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; margin-top: 10px; }
 .step-picker label { font-weight: 610; color: #405a90; }
 .step-picker select {
   -webkit-appearance: none; appearance: none;
@@ -140,7 +139,6 @@ summary { cursor: pointer; color: #344ec2; padding: 14px 0; font-weight: 610; fo
 #focus-stars b { font: bold 22px/1 system-ui; color: #f6a512; letter-spacing: 1px; }
 @media (max-height: 830px) {
   #practice:has(#guided:not([hidden])) fieldset { margin-top: 10px; }
-  #practice:has(#guided:not([hidden])) fieldset:last-child p { display: none; }
 }
 @media (max-width: 570px) {
   .step-picker { grid-template-columns: 1fr; gap: 6px; }
@@ -148,3 +146,7 @@ summary { cursor: pointer; color: #344ec2; padding: 14px 0; font-weight: 610; fo
   #focus-stars { gap: 6px 15px; }
   #focus-stars b { font-size: 18px; }
 }
+.audio-prefs div { display: flex; gap: 10px; }
+.audio-prefs label span { display: flex; justify-content: center; gap: 8px; background: #dcecff; }
+.audio-prefs label span::before { content: ''; width: .9em; height: .9em; border: 2px solid currentColor; border-radius: 5px; }
+.audio-prefs input:checked + span::before { content: '✓'; background: white; color: #3348bd; line-height: .95; }

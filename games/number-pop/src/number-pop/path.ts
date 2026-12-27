@@ -1,9 +1,9 @@
 // A step isolates one change in the number. The last step keeps reviewing.
 export const tens = Array.from({ length: 10 }, (_, i) => (i + 1) * 10)
 export const playableNumbers = [...Array.from({ length: 30 }, (_, i) => i + 1), ...tens.slice(3)]
-export const levels = ['First tens', 'Add ones', 'Bigger tens', 'Teens & twenties', 'Teens or tens?', 'Mixed review']
+export const topics = ['First tens', 'Add ones', 'Bigger tens', 'Teens & twenties', 'Teens or tens?', 'Mixed review']
 const endings = [3, 4, 5, 6, 7, 8, 9]
-export const starsNeeded = 2
+export const findsNeeded = 2
 
 export interface Step {
   level: number
@@ -36,30 +36,30 @@ export const steps: Step[] = [
 
 export interface LearningPath {
   step: number
-  // Preserve partial steps when the parent chooses another activity.
+  unlocked: number
+  stars: Record<number, number>
+  // Correct first choices shape the remaining number prompts within each level.
   finds: Record<number, Record<number, number>>
   shown: number[]
 }
 
 export function newPath(): LearningPath {
-  return { step: 0, finds: {}, shown: [] }
+  return { step: 0, unlocked: 0, stars: {}, finds: {}, shown: [] }
 }
 
 export function finished(path: LearningPath, index: number) {
-  const { focus } = steps[index]
-  return focus.length > 0 && focus.every(n => path.finds[index]?.[n] === starsNeeded)
+  return (path.stars[index] ?? 0) > 0
 }
 
-export function advance(path: LearningPath, n: number) {
+export function totalStars(path: LearningPath) {
+  return Object.values(path.stars).reduce((sum, stars) => sum + stars, 0)
+}
+
+export function rememberFind(path: LearningPath, n: number) {
   const index = path.step
   if (!steps[index].focus.includes(n)) return
   const finds = path.finds[index] ??= {}
-  finds[n] = Math.min(starsNeeded, (finds[n] ?? 0) + 1)
-  if (finished(path, index)) {
-    // A parent can revisit a step without needing to redo the following ones.
-    do path.step++
-    while (finished(path, path.step))
-  }
+  finds[n] = Math.min(findsNeeded, (finds[n] ?? 0) + 1)
 }
 
 export function stepTarget(path: LearningPath, recent: number[], fallback: number, count: number) {
@@ -72,7 +72,9 @@ export function stepTarget(path: LearningPath, recent: number[], fallback: numbe
     const known = pool.filter(n => !focus.includes(n))
     return known[Math.floor(Math.random() * known.length)]
   }
-  const pending = focus.filter(n => score(n) < starsNeeded)
+  // Keep training the same skill for the rest of the round after two finds.
+  const learning = focus.filter(n => score(n) < findsNeeded)
+  const pending = learning.length ? learning : focus
   // For a listening pair either word can be called first, in either order.
   if (level === 4) {
     if (pending.length === 1 && pending[0] === recent[0]) return focus.find(n => n !== recent[0])!
