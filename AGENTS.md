@@ -1,6 +1,7 @@
 # Working on Oli Games
 
 - Read [README.md](README.md) and the [shared components guide](shared/README.md) before adding a game. Read the game's README when modifying an existing game.
+- Before creating a new game, ask the user what to name it and wait for their answer unless they have already supplied a title. Use their title to derive the folder name and URL.
 - Run commands from the repository root using Node.js 24. Start new games with `npm run new-game -- <slug> "<title>" <device> <orientation>`. Keep unfinished games in draft mode.
 - Build each game as a touch-first, offline PWA for its declared phone or iPad orientation. Keep a direct entry point and a clear way back to Game Room when embedded.
 - Use `shared/` for common code, `games/<slug>/` for game-specific files and `game.json` for install metadata. Keep a game's URL and save key stable. Migrate existing saves when the data shape changes.
