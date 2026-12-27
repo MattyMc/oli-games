@@ -1,0 +1,161 @@
+// Treat close variants as different faces. Later boards deliberately include both.
+export const families = [
+  ['red pins', 'blue pins'],
+  ['gold sailboat', 'red sailboat'],
+  ['red rocket', 'blue rocket'],
+  ['red balloon', 'blue balloon'],
+  ['red car', 'green car'],
+  ['blue kite', 'purple kite'],
+  ['three dots', 'five dots'],
+] as const
+export const pictures = [...families.flat(), 'basketball', 'football'] as const
+export type Face = typeof pictures[number]
+type Slot = { x: number, y: number, z: number }
+
+function layout(rows: number[], lookalikes: number, raised: [number, number][] = [], warmup = false) {
+  const width = Math.max(...rows)
+  const slots: Slot[] = []
+  for (const [y, count] of rows.entries()) {
+    for (let i = 0; i < count; i++) slots.push({ x: (width - count) / 2 + i, y, z: 0 })
+  }
+  for (const [x, y] of raised) slots.push({ x, y, z: 1 })
+  return { width, height: rows.length, slots, warmup, lookalikes, stacked: raised.length > 0 }
+}
+
+export const levels = [
+  layout([4, 4], 0, [], true),
+  layout([3, 4, 3], 1, [], true),
+  layout([3, 4, 3], 1),
+  layout([4, 4, 4], 2),
+  layout([4, 6, 4], 3),
+  layout([4, 6, 4], 3, [[2, .5], [3, .5]]),
+  layout([3, 5, 5, 3], 3, [[1.5, 1.5], [2.5, 1.5]]),
+  layout([4, 6, 4, 2], 4, [[1.5, .5], [3.5, .5]]),
+  layout([4, 4, 4, 4], 4, [[.5, .5], [2.5, .5], [.5, 2.5], [2.5, 2.5]]),
+  layout([4, 6, 6, 4], 5, [[1.5, .5], [3.5, .5], [1.5, 2.5], [3.5, 2.5]]),
+  layout([2, 5, 6, 5, 2], 5, [[2, 1], [3, 1], [2, 3], [3, 3]]),
+  layout([4, 6, 4, 6, 4], 5, [[1.5, 1.5], [3.5, 2.5]]),
+  layout([4, 6, 6, 4], 6, [[1, .5], [2, .5], [3, .5], [4, .5], [1, 2.5], [2, 2.5], [3, 2.5], [4, 2.5]]),
+  layout([4, 6, 6, 6, 4], 6, [[1.5, 1.5], [3.5, 1.5], [1.5, 2.5], [3.5, 2.5]]),
+  layout([4, 6, 6, 6, 4], 7, [[1, 1.5], [2, 1.5], [3, 1.5], [4, 1.5], [2, 2.5], [3, 2.5]]),
+]
+
+export interface Game {
+  level: number
+  completed: number
+  sound: boolean
+  faces: Face[]
+  found: Face[]
+}
+
+function free(tile: Slot, remaining: Slot[]) {
+  const covered = remaining.some(other => other.z > tile.z &&
+    Math.abs(other.x - tile.x) < 1 && Math.abs(other.y - tile.y) < 1)
+  const neighbor = (offset: number) => remaining.some(other =>
+    other.z === tile.z && other.y === tile.y && other.x === tile.x + offset)
+  return !covered && (!neighbor(-1) || !neighbor(1))
+}
+
+function shuffle<T>(items: T[], random: () => number) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[items[i], items[j]] = [items[j], items[i]]
+  }
+  return items
+}
+
+function pickFaces(count: number, lookalikes: number, random: () => number) {
+  // Introduce the two pin designs first, then mix in other close variants.
+  const groups = [families[0], ...shuffle(families.slice(1), random)]
+  const pairs: Face[] = groups.slice(0, lookalikes).flat()
+  const singles: Face[] = ['basketball', 'football']
+  for (const group of groups.slice(lookalikes)) singles.push(group[random() < .5 ? 0 : 1])
+  return shuffle([...pairs, ...shuffle(singles, random).slice(0, count - pairs.length)], random)
+}
+
+// Deal along a legal removal sequence. Each face occurs exactly twice, and
+// removing tiles only opens more sides, so every legal choice stays solvable.
+export function deal(level: number, previous?: Game, random = Math.random): Game {
+  const game: Game = {
+    level, completed: previous?.completed ?? 0, sound: previous?.sound ?? true, faces: [], found: [],
+  }
+  const { slots, warmup, lookalikes } = levels[level - 1]
+  if (level === 1 && !game.completed) {
+    game.faces = ['red pins', 'basketball', 'gold sailboat', 'red rocket', 'red rocket', 'gold sailboat', 'red pins', 'basketball']
+    return game
+  }
+  const bag = pickFaces(slots.length / 2, lookalikes, random)
+  if (level === 4 || level === 9) {
+    // Introduce the two pin designs together, with all four free to tap.
+    for (const pins of families[0]) bag.push(...bag.splice(bag.indexOf(pins), 1))
+  }
+  for (const layer of [1, 0]) {
+    let remaining = slots.filter(slot => slot.z === layer)
+    while (remaining.length) {
+      const open = shuffle(remaining.filter(slot => warmup || free(slot, remaining)), random)
+      // Later levels stagger the pairs. A free tile's twin might be behind
+      // another row's end, so the player has to look beyond the first tile.
+      if (level >= 5) open.splice(4)
+      if (open.length % 2) open.pop()
+      if (!open.length) throw new Error('No open pair in level ' + level)
+      for (let i = 0; i < open.length; i += 2) {
+        const face = bag.pop()!
+        game.faces[slots.indexOf(open[i])] = face
+        game.faces[slots.indexOf(open[i + 1])] = face
+      }
+      remaining = remaining.filter(slot => !open.includes(slot))
+    }
+  }
+  return game
+}
+
+export function openTiles(game: Game): number[] {
+  const { slots, warmup } = levels[game.level - 1]
+  const remaining = slots.filter((_, i) => !game.found.includes(game.faces[i]))
+  return remaining.filter(tile => warmup || free(tile, remaining)).map(tile => slots.indexOf(tile))
+}
+
+export function hint(game: Game, selected?: number): number[] {
+  const open = openTiles(game)
+  if (selected !== undefined && open.includes(selected)) open.unshift(selected)
+  for (const i of open) {
+    const j = open.find(other => other !== i && game.faces[other] === game.faces[i])
+    if (j !== undefined) return [i, j]
+  }
+  return []
+}
+
+export function won(game: Game) {
+  return game.found.length * 2 === game.faces.length
+}
+
+export function match(game: Game, a: number, b: number) {
+  const open = openTiles(game)
+  if (a === b || !open.includes(a) || !open.includes(b) || game.faces[a] !== game.faces[b]) return false
+  game.found.push(game.faces[a])
+  if (won(game)) game.completed = Math.max(game.completed, game.level)
+  return true
+}
+
+export function restore(saved: unknown): Game {
+  const g = saved as Game | null
+  if (!g || !Number.isInteger(g.completed) || g.completed < 0 || g.completed > levels.length ||
+    !Number.isInteger(g.level) || g.level < 1 || g.level > Math.min(levels.length, g.completed + 1) ||
+    typeof g.sound !== 'boolean' || !Array.isArray(g.found) || !Array.isArray(g.faces) ||
+    g.faces.length !== levels[g.level - 1].slots.length || g.found.length > g.faces.length / 2 ||
+    !g.faces.every(face => pictures.includes(face) && g.faces.filter(f => f === face).length === 2)) {
+    return deal(1)
+  }
+
+  // Replay the saved moves, then finish a copy to reject impossible boards.
+  const check: Game = { ...g, found: [] }
+  for (const face of g.found) {
+    if (!match(check, g.faces.indexOf(face), g.faces.lastIndexOf(face))) return deal(1)
+  }
+  const valid = { ...check, found: [...check.found] }
+  while (!won(check)) {
+    const [a, b] = hint(check)
+    if (!match(check, a, b)) return deal(1)
+  }
+  return valid
+}

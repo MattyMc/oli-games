@@ -1,6 +1,6 @@
 # Oli Games
 
-[**Open Game Room**](https://mattymc.github.io/oli-games/) · [**Play Number Pop!**](https://mattymc.github.io/oli-games/number-pop/)
+[**Open Game Room**](https://mattymc.github.io/oli-games/) · [**Play Kids Mahjong**](https://mattymc.github.io/oli-games/kids-mahjong/) · [**Play Number Pop!**](https://mattymc.github.io/oli-games/number-pop/)
 
 A home for small, touch-friendly games for phones and iPads.
 
@@ -11,11 +11,12 @@ A home for small, touch-friendly games for phones and iPads.
 
 | Game | Best on | What to do | Guide |
 | --- | --- | --- | --- |
+| [Kids Mahjong](https://mattymc.github.io/oli-games/kids-mahjong/) | iPad or phone · Either orientation | Spot the differences and clear 15 boards of matching picture tiles. | [Rules, levels and offline play](games/kids-mahjong/README.md) |
 | [Number Pop!](https://mattymc.github.io/oli-games/number-pop/) | iPad · Landscape | Listen for a number, pop the matching balloon and fill the confetti jar. | [Parent settings, learning path and progress](games/number-pop/README.md) |
 
 ## Install on an iPad
 
-1. Open [Game Room](https://mattymc.github.io/oli-games/) or a direct game link in Safari. The download button in Game Room also lists individual game links.
+1. In Safari, open [Game Room](https://mattymc.github.io/oli-games/) to install the collection as **Oli's Games ❤️ Daddy**. For a single game under its own name, use a direct game link from the download menu.
 2. Choose **Share → Add to Home Screen**. Look under **More** if needed. Turn on **Open as Web App** if offered and tap **Add**. See [Apple’s iPad guide](https://support.apple.com/en-ca/guide/ipad/ipad8f1f7a29/ipados).
 3. Launch the new icon once online. Wait for **Ready for offline play** in the download menu or the game's settings. Try reopening in Airplane Mode.
 
@@ -58,7 +59,7 @@ The build discovers `games/*/game.json`. No menu edits, second repository or han
 | Folder | Purpose |
 | --- | --- |
 | [suite/](suite/) | Game Room, the picture menu and install instructions |
-| [games/](games/) | One self-contained source folder per game, starting with [Number Pop!](games/number-pop/) |
+| [games/](games/) | One self-contained source folder per game |
 | [shared/](shared/README.md) | Save helpers, navigation, offline handling, touch styles and font license |
 | [templates/game/](templates/game/) | Starting point copied by `npm run new-game` |
 | [scripts/](scripts/) | Catalog validation, game creation, development and production builds |

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kids Mahjong</title>
+  <link rel="preload" href="./art/felt.webp" as="image">
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/main.ts"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="gold" x2="0" y2="1">
+        <stop stop-color="#fff994"/><stop offset=".4" stop-color="#ffdf08"/><stop offset="1" stop-color="#ff8c00"/>
+      </linearGradient>
+    </defs>
+    <symbol id="star" viewBox="0 0 64 64">
+      <path stroke-linejoin="round" stroke-width="2.6" d="M28 6Q32-1 36 6L43 19L58 22Q65 23 60 29L50 40L52 55Q53 62 46 59L32 52L18 59Q11 62 12 55L14 40L4 29Q-1 23 6 22L21 19Z"/>
+    </symbol>
+    <symbol id="house" viewBox="0 0 64 64">
+      <path d="M5 29 28 6q4-4 8 0l23 23q6 7-3 7h-3v19q0 5-5 5H38V43H26v17H16q-5 0-5-5V36H8q-9 0-3-7Z"/>
+    </symbol>
+    <symbol id="speaker" viewBox="0 0 64 64">
+      <path d="M2 25q0-5 5-5h8L28 9q6-5 6 3v40q0 8-6 3L15 44H7q-5 0-5-5Z"/>
+      <path d="M43 20q10 12 0 24m8-32q17 20 0 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="6"/>
+    </symbol>
+    <symbol id="muted" viewBox="0 0 64 64">
+      <path d="M2 25q0-5 5-5h8L28 9q6-5 6 3v40q0 8-6 3L15 44H7q-5 0-5-5Z"/>
+      <path d="m43 23 17 18m0-18L43 41" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="6"/>
+    </symbol>
+    <symbol id="bulb" viewBox="0 0 64 64">
+      <g stroke="currentColor" fill="none" stroke-width="4.2" stroke-linecap="round">
+        <path d="M23 47C23 40 16 39 16 28a16 16 0 0 1 32 0c0 11-7 12-7 19Z" fill="url(#gold)"/>
+        <path d="M32 2v4M11 9l3 3M2 28h6m48 0h6M53 9l-3 3M24 52h16m-14 5h12m-9 4h6"/>
+        <path d="M23 27q1-6 8-7" stroke="white"/>
+      </g>
+    </symbol>
+    <symbol id="lock" viewBox="0 0 40 40">
+      <rect x="6" y="16" width="28" height="21" rx="5"/>
+      <path d="M12 18v-6a8 8 0 1 1 16 0v6" stroke="currentColor" stroke-width="5" fill="none"/>
+      <path d="M20 24v5" stroke="#164750" stroke-linecap="round" stroke-width="4"/>
+    </symbol>
+    <symbol id="play" viewBox="0 0 40 40"><path d="M5 6q0-6 6-3l24 14q5 3 0 6L11 37q-6 3-6-3Z"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <div class="controls left">
+        <button class="round" id="pause" aria-label="Pause game">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="8" width="17" height="48" rx="8"/><rect x="37" y="8" width="17" height="48" rx="8"/></svg>
+        </button>
+        <button class="round" id="back" aria-label="Game Room" hidden><svg aria-hidden="true"><use href="#house"/></svg></button>
+      </div>
+      <h1>Kids Mahjong</h1>
+      <p id="message" role="status"></p>
+      <div class="controls right">
+        <button class="round" id="sound" aria-label="Mute sound"><svg aria-hidden="true"><use href="#speaker"/></svg></button>
+        <button id="hint" class="gold"><svg aria-hidden="true"><use href="#bulb"/></svg>Hint</button>
+      </div>
+    </header>
+    <section id="play-area" aria-label="Matching tiles">
+      <div id="board"></div>
+      <div id="win" hidden>
+        <div class="prize" aria-hidden="true"><svg><use href="#star"/></svg><svg><use href="#star"/></svg><svg><use href="#star"/></svg></div>
+        <h2>You did it!</h2>
+        <button class="gold action" id="next"><svg aria-hidden="true"><use href="#play"/></svg><span>Next level</span></button>
+      </div>
+    </section>
+    <footer>
+      <div id="score">
+        <span id="level"></span>
+        <div id="stars" role="progressbar" aria-label="Pairs found" aria-valuemin="0"></div>
+      </div>
+    </footer>
+  </main>
+  <dialog aria-labelledby="pause-title">
+    <h2 id="pause-title">Paused</h2>
+    <p id="rules"></p>
+    <button id="resume" class="gold action" autofocus><svg aria-hidden="true"><use href="#play"/></svg>Resume</button>
+    <h3>Choose a level</h3>
+    <div id="levels"></div>
+    <button id="exit" hidden><svg aria-hidden="true"><use href="#house"/></svg>Game Room</button>
+    <p id="offline"></p>
+    <p id="storage" hidden>Progress lasts until you close the game.</p>
+  </dialog>
+</body>
+</html>

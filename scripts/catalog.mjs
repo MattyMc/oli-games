@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const suite = {
-  name: 'Game Room', description: 'Choose a game to play on this device, online or offline.',
+  name: "Oli's Games ❤️ Daddy", description: 'Choose a game to play on this device, online or offline.',
   orientation: 'any', color: '#4336c9',
 }
 

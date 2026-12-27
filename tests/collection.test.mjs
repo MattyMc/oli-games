@@ -24,11 +24,15 @@ test('every published PWA has a distinct install identity relative to its folder
   const origin = 'https://example.org/oli-games/'
   const games = catalog()
   assert.ok(games.some(game => game.slug === 'number-pop'))
+  assert.ok(games.some(game => game.slug === 'kids-mahjong'))
   const ids = new Set()
   for (const app of [suite, ...games]) {
     const url = app.slug ? origin + app.slug + '/' : origin
     const base = url + 'manifest.webmanifest'
     const meta = manifest(app)
+    const installName = app === suite ? "Oli's Games ❤️ Daddy" : app.name
+    assert.equal(meta.name, installName)
+    assert.equal(meta.short_name, installName)
     assert.equal(meta.display, 'standalone')
     assert.equal(meta.orientation, app.orientation)
     for (const field of ['scope', 'start_url']) assert.equal(new URL(meta[field], base).href, url)
