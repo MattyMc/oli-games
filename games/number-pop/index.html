@@ -2,16 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0c91fc">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Oliver’s Games">
-  <title>Number Pop! · Oliver’s Games</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./icons/pilot-180.png">
-  <link rel="icon" href="./icons/pilot-192.png">
+  <title>Number Pop!</title>
   <link rel="preload" href="./art/sky.webp" as="image">
   <link rel="stylesheet" href="./src/style.css">
   <script type="module" src="./src/main.ts"></script>
@@ -44,7 +35,8 @@
 
   <main id="app">
     <section id="library" aria-label="Oliver’s Games">
-      <div class="brand"><img src="./art/star.webp" alt="">Oliver’s Games</div>
+      <button id="to-room" class="brand" hidden><svg aria-hidden="true"><use href="#house"/></svg>Game Room</button>
+      <div class="brand" id="game-brand"><img src="./art/star.webp" alt="">Oliver’s Games</div>
       <article class="cover" aria-label="Number Pop!">
         <h1><img src="./art/number-pop.webp" alt="Number Pop!"></h1>
         <button class="fly sample" data-number="3" aria-label="Three">

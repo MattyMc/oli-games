@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Game Room</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.ts"></script>
+</head>
+<body>
+  <main id="room">
+    <header>
+      <h1><img src="./controller.svg" alt="">Game Room</h1>
+      <button id="install" aria-label="Install games">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 5v30m-13-12 13 13 13-13M8 40v10q0 6 6 6h36q6 0 6-6V40"/>
+        </svg>
+      </button>
+    </header>
+    <section id="games" aria-label="Choose a game"></section>
+  </main>
+  <dialog aria-labelledby="install-title">
+    <form method="dialog">
+      <div class="heading">
+        <h2 id="install-title">Install games</h2>
+        <button aria-label="Close"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m7 7 18 18m0-18L7 25"/></svg></button>
+      </div>
+      <h3>The whole collection</h3>
+      <p>Stay on this page to install Game Room. New games will join the collection when you open it online.</p>
+      <button type="button" id="native-install" hidden>Install Game Room</button>
+      <h3>Just one game</h3>
+      <p>Open a game below, then add that page to your Home Screen.</p>
+      <div id="links"></div>
+      <aside>
+        <p><strong>iPad or iPhone</strong> – In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App and tap Add.</p>
+        <p><strong>Android</strong> – Open the browser menu and choose Install app or Add to Home screen.</p>
+      </aside>
+      <p>Open each installed app once online. Each installation may keep separate progress.</p>
+      <div id="status" role="status"></div>
+    </form>
+  </dialog>
+</body>
+</html>

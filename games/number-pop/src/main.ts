@@ -1,3 +1,4 @@
+import { connectRoom, enableOffline, inRoom } from '../../../shared/room.ts'
 import { NumberPop } from './number-pop/game.ts'
 import { Sound } from './number-pop/sound.ts'
 import { Effects, motion } from './number-pop/effects.ts'
@@ -119,14 +120,9 @@ function showStatus() {
     ? 'Progress stays on this device. ' + offline : 'Storage is off. Progress lasts until the app closes.'
 }
 
-if (import.meta.env.PROD) {
-  offline = 'Offline play needs a secure connection for setup.'
-  if ('serviceWorker' in navigator) {
-    offline = 'Preparing offline play…'
-    navigator.serviceWorker.register('./sw.js')
-      .then(() => navigator.serviceWorker.ready)
-      .then(() => { offline = 'Ready for offline play.' })
-      .catch(() => { offline = 'Open online to finish setting up offline play.' })
-      .finally(() => { if (dialog.open) showStatus() })
-  }
-}
+document.querySelector<HTMLElement>('#game-brand')!.hidden = inRoom
+connectRoom(document.querySelector<HTMLButtonElement>('#to-room')!)
+enableOffline(message => {
+  offline = message
+  if (dialog.open) showStatus()
+})

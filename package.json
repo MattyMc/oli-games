@@ -1,13 +1,14 @@
 {
-  "name": "olivers-games",
+  "name": "oli-games",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc --noEmit && node scripts/build.mjs",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "new-game": "node scripts/new-game.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs games/*/tests/*.test.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",

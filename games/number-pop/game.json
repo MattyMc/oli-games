@@ -1,0 +1,10 @@
+{
+  "name": "Number Pop!",
+  "description": "Listen for numbers, pop balloons and fill a confetti jar.",
+  "device": "ipad",
+  "orientation": "landscape",
+  "color": "#0c91fc",
+  "storageKey": "olivers-games.number-pop.v1",
+  "cover": "cover.webp",
+  "published": true
+}

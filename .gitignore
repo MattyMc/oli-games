@@ -3,4 +3,6 @@ dist
 .DS_Store
 *.log
 
-olivers-games.zip
+*.zip
+.env*
+.preview/

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 212 156">
+<defs>
+  <linearGradient id="case" x2=".12" y2="1">
+    <stop stop-color="white"/><stop offset=".66" stop-color="#f9f8fe"/><stop offset=".9" stop-color="#cac7df"/><stop offset="1" stop-color="#f1effa"/>
+  </linearGradient>
+  <radialGradient id="shine" cx=".29" cy=".16" r=".88">
+    <stop stop-color="white" stop-opacity=".95"/><stop offset=".48" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#39126f" stop-opacity=".28"/>
+  </radialGradient>
+  <path id="pad" d="M93 22C74 13 50 13 33 30C8 55 3 114 21 133C43 155 69 136 81 122C86 116 93 115 106 115C119 115 126 116 131 122C143 136 169 155 191 133C209 114 204 55 179 30C162 13 138 13 119 22Q106 30 93 22Z"/>
+  <circle id="key" r="11.3"/>
+</defs>
+<g transform="rotate(-7 106 78)">
+  <use href="#pad" y="5" stroke="#170858" fill="#170858" stroke-width="8"/>
+  <use href="#pad" stroke="#170858" fill="url(#case)" stroke-width="8"/>
+  <path d="M28 62Q40 20 79 28m53 1q28-9 42 14" stroke="white" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <path d="M37 62q-5 0-5 5v8q0 5 5 5h12v12q0 5 5 5h8q5 0 5-5V80h12q5 0 5-5v-8q0-5-5-5H67V50q0-5-5-5h-8q-5 0-5 5v12Z" fill="#242360" stroke="#100d47" stroke-width="2"/>
+  <g transform="translate(149 66)">
+    <g transform="translate(0 -20)"><use href="#key" fill="#ffae00"/><use href="#key" fill="url(#shine)"/></g>
+    <g transform="translate(0 20)"><use href="#key" fill="#038aff"/><use href="#key" fill="url(#shine)"/></g>
+    <g transform="translate(-21 0)"><use href="#key" fill="#8cd400"/><use href="#key" fill="url(#shine)"/></g>
+    <g transform="translate(21 0)"><use href="#key" fill="#ff1731"/><use href="#key" fill="url(#shine)"/></g>
+  </g>
+</g></svg>

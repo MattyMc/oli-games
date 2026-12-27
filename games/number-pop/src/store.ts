@@ -1,8 +1,10 @@
+import { deviceStore } from '../../../shared/device-store.ts'
+import game from '../game.json' with { type: 'json' }
 import { initial, ranges, speeds, hitsToOpen, jarSize, options, type Progress } from './number-pop/lesson.ts'
 import { emptyHistory, recentLimit, statsFor, type History, type Turn } from './number-pop/history.ts'
 import { finished, newPath, playableNumbers, starsNeeded, steps, type LearningPath } from './number-pop/path.ts'
 
-const key = 'olivers-games.number-pop.v1'
+const storage = deviceStore(game.storageKey)
 const natural = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0
 const playable = (n: number) => playableNumbers.includes(n)
 const numberKey = (key: string) => playable(Number(key)) && String(Number(key)) === key
@@ -64,7 +66,7 @@ function upgrade(data: Progress) {
 
 export function load(): Progress {
   try {
-    const data = JSON.parse(localStorage.getItem(key) || 'null')
+    const data = storage.read() as Progress | null
     if (data?.settings) {
       const legacy = !Object.hasOwn(data, 'history') && !Object.hasOwn(data.settings, 'custom')
       if (legacy) data.settings.custom = []
@@ -86,10 +88,5 @@ export function load(): Progress {
 }
 
 export function save(state: Progress) {
-  try {
-    localStorage.setItem(key, JSON.stringify(state))
-    return true
-  } catch {
-    return false
-  }
+  return storage.write(state)
 }

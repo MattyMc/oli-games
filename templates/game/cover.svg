@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400">
+  <defs><radialGradient id="sky"><stop stop-color="#8079ff"/><stop offset="1" stop-color="#40289d"/></radialGradient></defs>
+  <path fill="url(#sky)" d="M0 0h860v400H0z"/>
+  <path fill="#ffda43" stroke="#fff1ab" stroke-width="12" stroke-linejoin="round" d="M430 43l48 100 110 15-79 78 19 108-98-51-98 51 19-108-79-78 110-15z"/>
+</svg>
