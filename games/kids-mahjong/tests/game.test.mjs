@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { patterns, marks, countingBoards, isPattern } from '../src/patterns.ts'
-import { boardFor, families, pictures, deal, hint, levels, match, openTiles, restore, won } from '../src/game.ts'
+import { patterns, marks, countingBoards, isPattern, sets } from '../src/patterns.ts'
+import { boardFor, families, pictures, deal, hint, levels, match, openTiles, restore, unlocked, won } from '../src/game.ts'
 
 const start = level => deal(level, { completed: level - 1, sound: true })
 
@@ -29,14 +29,14 @@ test('a side opens after a neighbor leaves, and even edge tiles wait for a stack
   assert.deepEqual(openTiles(game), [1,2,4,6,7,9])
   assert.ok(match(game, 2, 6))
   assert.ok(match(game, 4, 5))
-  const stacked = start(9)
+  const stacked = start(5)
   assert.deepEqual(openTiles(stacked), [16,17,18,19])
   assert.ok(match(stacked, ...hint(stacked)))
   assert.ok(openTiles(stacked).some(id => id < 16))
 })
 
 test('different stripes are never interchangeable, even when all four pins are free', () => {
-  for (const level of [2, 4, 9]) {
+  for (const level of [2, 5]) {
     const game = start(level)
     const red = game.faces.indexOf('red pins')
     const blue = game.faces.indexOf('blue pins')
@@ -63,7 +63,7 @@ test('all layouts fit the available artwork and every possible sequence of valid
     }
     for (let seed = 1; seed <= 6; seed++) {
       let s = seed * 66047
-      const completed = layout.counting && seed > 1 ? index + 1 : index
+      const completed = seed > 1 ? index + 1 : index
       const game = deal(index + 1, { completed, sound: false }, () => (s = s * 16807 % 2147483647) / 2147483647)
       const board = boardFor(game)
       assert.equal(game.faces.length, board.slots.length)
@@ -124,10 +124,10 @@ test('progress, unlocked levels, sound and finished boards survive reopening and
 
 test('invalid saves, repeated matches and unsolvable deals start safely', () => {
   const g = start(3)
-  for (const data of [null, {}, { ...g, completed: -1 }, { ...g, level: 23 }, { ...g, sound: 'true' },
+  for (const data of [null, {}, { ...g, completed: -1 }, { ...g, level: levels.length + 1 }, { ...g, sound: 'true' },
     { ...g, faces: [] }, { ...g, faces: g.faces.map(() => 'red balloon') }, { ...g, found: ['unknown'] },
     { ...g, found: [g.faces[0],g.faces[0]] },
-    { ...g, found: [g.faces[4]] },
+    { ...g, found: [g.faces[1]] },
     { ...start(4), faces: ['blue pins','red rocket','basketball','red balloon','green car','blue pins','red balloon','blue kite','red rocket','blue kite','green car','basketball'] },
   ]) assert.deepEqual(restore(data), deal(1))
 })
@@ -137,7 +137,7 @@ test('counting patterns are unique, complete and require exact colours in the ri
   const open = openTiles(game)
   assert.equal(open.length, 17)
   assert.equal(game.faces.length, 32)
-  assert.equal(new Set(Object.values(patterns).map(rows => rows.join('/'))).size, 16)
+  assert.equal(new Set(Object.values(patterns).map(rows => rows.join('/'))).size, Object.keys(patterns).length)
   for (const rows of Object.values(patterns)) {
     for (const mark of rows.join('')) {
       assert.ok(marks[mark])
@@ -206,4 +206,81 @@ test('an old last-level save finishes on its original board and redeals as a cou
   assert.equal(boardFor(restored).counting, false)
   while (!won(restored)) assert.ok(match(restored, ...hint(restored)))
   assert.equal(boardFor(deal(15, restored)).counting, true)
+})
+
+test('levels 16–30 have distinct layouts, three families, and several immediate matches', () => {
+  assert.equal(levels.length, 30)
+  const shapes = new Set()
+  for (let level = 16; level <= levels.length; level++) {
+    const game = start(level)
+    const { slots, themes } = boardFor(game)
+    shapes.add(slots.map(({ x, y, z }) => [x, y, z].join(',')).sort().join('/'))
+    assert.ok(game.faces.length >= 26 && game.faces.length <= 32)
+    assert.equal(new Set(themes).size, 3)
+    for (const name of themes) {
+      const designs = new Set(game.faces.filter(face => Object.hasOwn(sets[name], face)))
+      assert.ok(designs.size >= 4 && designs.size <= 6)
+    }
+    const choices = openTiles(game)
+    const pairs = choices.filter(i => choices.includes(game.faces.lastIndexOf(game.faces[i])) && game.faces.indexOf(game.faces[i]) === i)
+    assert.ok(pairs.length >= 4 && pairs.length <= 6)
+    assert.ok(match(game, ...hint(game)))
+    assert.deepEqual(restore(JSON.parse(JSON.stringify(game))), game)
+  }
+  assert.equal(shapes.size, 15)
+})
+
+test('players who cleared the original 15 levels can start the new boards and keep their progress', () => {
+  let game = start(15)
+  game.sound = false
+  while (!won(game)) assert.ok(match(game, ...hint(game)))
+  for (let level = 16; level <= 30; level++) {
+    game = deal(level, restore(game))
+    assert.equal(game.completed, level - 1)
+    assert.equal(game.sound, false)
+    while (!won(game)) assert.ok(match(game, ...hint(game)))
+  }
+  assert.equal(deal(1, restore(game)).completed, 30)
+})
+
+test('the first stack is on 4, with counting and colour positions from 6', () => {
+  assert.equal(levels.findIndex(board => board.stacked) + 1, 4)
+  assert.equal(levels.findIndex(board => board.counting) + 1, 6)
+  assert.deepEqual(levels.slice(0, 10).map(board => board.slots.length / 2), [4,5,6,8,10,9,10,11,12,14])
+})
+
+test('only finishing the next level advances progress, even on a locked practice board', () => {
+  for (let completed = 0; completed <= levels.length; completed++) {
+    for (let i = 1; i <= levels.length; i++) assert.equal(unlocked(i, completed), i <= completed + 1)
+  }
+  for (const bad of [0, -1, 1.5, NaN, Infinity, levels.length + 1]) assert.equal(unlocked(bad, 30), false)
+  const saved = start(3)
+  const practice = deal(30, saved)
+  while (!won(practice)) assert.ok(match(practice, ...hint(practice)))
+  assert.equal(practice.completed, saved.completed)
+  assert.equal(restore(practice).level, 1)
+  const replay = deal(1, saved)
+  while (!won(replay)) assert.ok(match(replay, ...hint(replay)))
+  assert.equal(replay.completed, 2)
+  while (!won(saved)) assert.ok(match(saved, ...hint(saved)))
+  assert.equal(saved.completed, 3)
+  assert.ok(unlocked(4, saved.completed))
+  assert.equal(unlocked(5, saved.completed), false)
+})
+
+test('an in-progress picture board keeps its old stack until the new counting deal', () => {
+  const old = {
+    level: 6, completed: 5, sound: false, found: ['blue pins'],
+    faces: [
+      'blue pins', 'red balloon', 'blue kite', 'green car', 'gold sailboat', 'blue balloon',
+      'red pins', 'red pins', 'blue balloon', 'gold sailboat', 'blue pins', 'red balloon',
+      'blue kite', 'green car', 'red car', 'red car',
+    ],
+  }
+  const game = restore(old)
+  assert.deepEqual(game, old)
+  assert.equal(boardFor(game).counting, false)
+  while (!won(game)) assert.ok(match(game, ...hint(game)))
+  assert.equal(game.completed, 6)
+  assert.equal(boardFor(deal(6, game)).counting, true)
 })

@@ -3,18 +3,20 @@ import { deviceStore } from '../../../shared/device-store.ts'
 import metadata from '../game.json' with { type: 'json' }
 import { isPattern, marks, patterns } from './patterns.ts'
 import { listen, silence, type Effect } from './sound.ts'
-import { boardFor, deal, hint, levels, match, openTiles, restore, won } from './game.ts'
+import { boardFor, deal, hint, levels, match, openTiles, restore, unlocked, won } from './game.ts'
+import { showPicker } from './level-picker.ts'
 
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 const store = deviceStore(metadata.storageKey)
 const requested = Number(new URLSearchParams(location.search).get('practice'))
-const practice = Number.isInteger(requested) && requested >= 1 && requested <= levels.length
-let game = restore(store.read())
-// A direct practice link is a fresh, unsaved game. Leave the regular save intact.
-if (practice) game = deal(requested, { ...game, completed: requested - 1 })
+let saved = restore(store.read())
+let game = saved
+const practice = () => game !== saved
+const table = el('table')
+const picker = el('level-picker')
 const board = el('board')
-const dialog = document.querySelector('dialog')!
+const dialog = el('paused') as HTMLDialogElement
 const counter = el('progress')
 const message = el('message')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -22,7 +24,8 @@ const narrow = matchMedia('(max-aspect-ratio: 3/4)')
 const lock = '<svg viewBox="0 0 40 40" class="lock" aria-hidden="true"><use href="#lock"/></svg>'
 const settings = deviceStore(metadata.storageKey + '.audio')
 const preferences = settings.read() as { music?: boolean, effects?: boolean } | null
-const enabled = { music: preferences?.music !== false, effects: preferences?.effects !== false }
+const audio = { music: preferences?.music !== false, effects: preferences?.effects !== false }
+let enabled = audio
 const counting = () => boardFor(game).counting
 const small = matchMedia('(orientation: portrait)')
 let tiles: HTMLButtonElement[] = []
@@ -36,7 +39,7 @@ function sound(effect?: Effect) {
 }
 
 function save() {
-  if (!practice) el('storage').hidden = store.write(game)
+  if (!practice()) el('storage').hidden = store.write(saved)
 }
 
 function updateSound() {
@@ -69,7 +72,7 @@ for (const key of ['music', 'effects'] as const) {
       // The master speaker can always turn the full mix back on.
       enabled.music = enabled.effects = true
     }
-    if (!practice) settings.write(enabled)
+    if (!practice()) settings.write(enabled)
     updateSound()
     save()
   }
@@ -83,8 +86,9 @@ function instructions() {
 }
 
 function placeTiles() {
+  if (table.hidden) return
   const layout = boardFor(game)
-  // Rotate the entire final formation in portrait so the same pairs stay free.
+  // Rotate each counting board in portrait so the same pairs stay free.
   const wrap = game.level === 1 && narrow.matches
   const turn = layout.counting && small.matches
   const cols = wrap ? 2 : turn ? layout.height : layout.width
@@ -154,9 +158,9 @@ function celebrate(at: HTMLButtonElement) {
 }
 
 function finish() {
-  const last = !practice && game.level === levels.length
+  const last = !practice() && game.level === levels.length
   message.textContent = last ? 'You finished all ' + levels.length + ' levels!' : 'You found every pair!'
-  button('next').querySelector('span')!.textContent = practice || last ? 'Play again' : 'Next level'
+  button('next').querySelector('span')!.textContent = practice() || last ? 'Play again' : 'Next level'
   el('win').hidden = false
   if (!dialog.open && !document.hidden) button('next').focus({ preventScroll: true })
 }
@@ -219,6 +223,7 @@ function draw() {
   button('hint').disabled = won(game)
   message.textContent = instructions()
   el('level').textContent = 'Level ' + game.level
+  button('show-levels').setAttribute('aria-label', 'Level ' + game.level + ', show all levels')
   document.body.classList.toggle('counting', counting())
   progress()
   tiles = game.faces.map((picture, i) => {
@@ -255,17 +260,54 @@ function draw() {
   if (won(game)) finish()
 }
 
-function start(level: number) {
-  if (dialog.open) dialog.close()
-  sound()
-  game = deal(level, game)
-  save()
+function play(level: number, trial: boolean) {
+  if (trial) {
+    if (!practice()) enabled = { ...audio }
+    game = deal(level, game)
+  } else {
+    if (!unlocked(level, saved.completed)) return
+    if (level !== saved.level || won(saved)) saved = deal(level, saved)
+    game = saved
+    save()
+  }
+  picker.hidden = true
+  table.hidden = false
+  el('practice-note').hidden = !practice()
+  updateSound()
   draw()
+  sound()
 }
 
-button('next').onclick = () => start(practice ? game.level : game.level % levels.length + 1)
+function resetProgress() {
+  const fresh = deal(1)
+  fresh.sound = saved.sound
+  saved = fresh
+  showLevels()
+  el('menu-status').textContent = store.write(saved)
+    ? 'Progress reset. Level 1 is ready.'
+    : 'Progress reset for this session only.'
+}
+
+function showLevels(request?: number) {
+  clearTimeout(helpTimer)
+  clearTimeout(winTimer)
+  if (dialog.open) dialog.close()
+  silence()
+  game = saved
+  enabled = audio
+  table.hidden = true
+  el('menu-status').textContent = ''
+  showPicker(saved, play, resetProgress, request)
+}
+
+for (const id of ['show-levels', 'win-levels', 'all-levels']) {
+  button(id).onclick = () => showLevels()
+}
+button('next').onclick = () => {
+  if (won(game)) play(practice() ? game.level : game.level % levels.length + 1, practice())
+}
 function pause() {
-  if (dialog.open) return
+  if (dialog.open || table.hidden) return
   clearTimeout(helpTimer)
   silence()
   const layout = boardFor(game)
@@ -274,21 +316,6 @@ function pause() {
     : layout.warmup
     ? 'Match identical pictures. Tap Hint to see a pair.'
     : 'Find identical tiles. Each needs a free left or right side.' + (layout.stacked ? ' Clear tiles on top first.' : '')
-  el('level-picker').hidden = practice
-  el('regular').hidden = !practice
-  if (!practice) el('levels').replaceChildren(...levels.map((_, i) => {
-    const level = i + 1
-    const option = document.createElement('button')
-    option.disabled = level > game.completed + 1
-    option.setAttribute('aria-label', 'Level ' + level + (level <= game.completed ? ', completed' : ''))
-    option.innerHTML = option.disabled ? lock : String(level)
-    if (level === game.level) option.setAttribute('aria-current', 'true')
-    option.onclick = () => {
-      if (level === game.level && !won(game)) resume()
-      else start(level)
-    }
-    return option
-  }))
   dialog.showModal()
 }
 
@@ -300,11 +327,12 @@ function resume() {
 button('resume').onclick = resume
 dialog.oncancel = event => { event.preventDefault(); resume() }
 dialog.onclose = () => {
+  if (table.hidden) return
   if (won(game)) button('next').focus({ preventScroll: true })
   else if (selected === undefined && !highlights.length) message.textContent = instructions()
 }
 window.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !dialog.open) {
+  if (event.key === 'Escape' && !dialog.open && !table.hidden) {
     event.preventDefault()
     pause()
   }
@@ -317,9 +345,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', silence)
 small.addEventListener('change', placeTiles)
 narrow.addEventListener('change', placeTiles)
+connectRoom(button('home'))
 connectRoom(button('back'))
 connectRoom(button('exit'))
 enableOffline(status => { el('offline').textContent = status })
-updateSound()
-save()
-draw()
+showLevels(requested)

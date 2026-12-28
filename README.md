@@ -11,7 +11,7 @@ A home for small, touch-friendly games for phones and iPads.
 
 | Game | Best on | What to do | Guide |
 | --- | --- | --- | --- |
-| [Kids Mahjong](https://mattymc.github.io/oli-games/kids-mahjong/) | iPad or phone · Either orientation | Spot the differences and clear 15 boards of matching picture tiles. | [Rules, levels and offline play](games/kids-mahjong/README.md) |
+| [Kids Mahjong](https://mattymc.github.io/oli-games/kids-mahjong/) | iPad or phone · Either orientation | Spot the differences and clear 30 boards of matching picture tiles. | [Rules, levels and offline play](games/kids-mahjong/README.md) |
 | [Number Pop!](https://mattymc.github.io/oli-games/number-pop/) | iPad · Landscape | Listen for a number, pop the matching balloon and fill the confetti jar. | [Parent settings, learning path and progress](games/number-pop/README.md) |
 
 ## Install on an iPad

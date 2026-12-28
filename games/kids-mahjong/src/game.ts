@@ -1,4 +1,5 @@
-import { countingBoards, isPattern, piles, type patterns } from './patterns.ts'
+import { countingBoards, isPattern, piles, sets, type Pattern } from './patterns.ts'
+import { challenges, earlyBoards, type Challenge, type Slot } from './boards.ts'
 
 // Treat close variants as different faces. Later boards deliberately include both.
 export const families = [
@@ -11,8 +12,7 @@ export const families = [
   ['three dots', 'five dots'],
 ] as const
 export const pictures = [...families.flat(), 'basketball', 'football'] as const
-export type Face = typeof pictures[number] | keyof typeof patterns
-type Slot = { x: number, y: number, z: number }
+export type Face = typeof pictures[number] | Pattern
 
 function layout(rows: number[], lookalikes: number, raised: [number, number][] = [], warmup = false) {
   const width = Math.max(...rows)
@@ -24,7 +24,9 @@ function layout(rows: number[], lookalikes: number, raised: [number, number][] =
   return { width, height: rows.length, slots, warmup, lookalikes, counting: false, stacked: raised.length > 0 }
 }
 
-export const levels = [
+// Old saves have picture boards all the way to Level 15. Keep their
+// geometry until the player finishes the saved deal.
+const original = [
   layout([4, 4], 0, [], true),
   layout([3, 4, 3], 1, [], true),
   layout([3, 4, 3], 1),
@@ -39,15 +41,23 @@ export const levels = [
   layout([4, 6, 4, 6, 4], 5, [[1.5, 1.5], [3.5, 2.5]]),
   layout([4, 6, 6, 4], 6, [[1, .5], [2, .5], [3, .5], [4, .5], [1, 2.5], [2, 2.5], [3, 2.5], [4, 2.5]]),
   layout([4, 6, 6, 6, 4], 6, [[1.5, 1.5], [3.5, 1.5], [1.5, 2.5], [3.5, 2.5]]),
-  countingBoards[0],
+  layout([4, 6, 6, 6, 4], 7, [[1, 1.5], [2, 1.5], [3, 1.5], [4, 1.5], [2, 2.5], [3, 2.5]]),
 ]
 
-// Earlier Level 15 saves have the same tile count, but used the single-picture layout.
-const originalFinale = layout([4, 6, 6, 6, 4], 7, [[1, 1.5], [2, 1.5], [3, 1.5], [4, 1.5], [2, 2.5], [3, 2.5]])
+export const levels: (ReturnType<typeof layout> | Challenge)[] = [
+  original[0], original[1], original[3], original[5], original[8],
+  ...earlyBoards, countingBoards[0], ...challenges,
+]
+
+export function unlocked(level: number, completed: number) {
+  return Number.isInteger(level) && level >= 1 && level <= levels.length && level <= completed + 1
+}
+
 export function boardFor(game: Game) {
   const board = levels[game.level - 1]
-  if (!board.counting) return board
-  return isPattern(game.faces[0]) ? countingBoards[game.formation ?? 0] : originalFinale
+  const old = original[game.level - 1]
+  if (old && !isPattern(game.faces[0]) && old.slots.length === game.faces.length) return old
+  return board === countingBoards[0] ? countingBoards[game.formation ?? 0] : board
 }
 
 export interface Game {
@@ -84,15 +94,48 @@ function pickFaces(count: number, lookalikes: number, random: () => number) {
   return shuffle([...pairs, ...shuffle(singles, random).slice(0, count - pairs.length)], random)
 }
 
+// Use roughly equal numbers from the three picture families on each board.
+// Keep the deal's removal route independent of the shuffled artwork.
+function dealChallenge({ slots, themes }: Challenge, random: () => number) {
+  const groups = themes.map(name => shuffle(Object.keys(sets[name]) as Pattern[], random))
+  const pairs = slots.length / 2
+  const bag = groups.flatMap(group => group.splice(0, Math.floor(pairs / groups.length)))
+  bag.push(...shuffle(groups.flat(), random).slice(0, pairs - bag.length))
+
+  const faces: Pattern[] = []
+  const opening = slots.filter(tile => free(tile, slots))
+  let remaining = slots
+  for (const [move, face] of shuffle(bag, random).entries()) {
+    const open = remaining.filter(tile => free(tile, remaining))
+    // Clear the highest piles first. Leave a few immediate matches, then
+    // pair more of the visible tiles with ones waiting underneath.
+    if (open.length < 2) throw new Error('No open pair in counting board')
+    const first = open.sort((a, b) => b.z - a.z).shift()!
+    const score = (tile: Slot) => {
+      const distance = Math.abs(first.x - tile.x) + Math.abs(first.y - tile.y)
+      return distance + (move >= 4 && !opening.includes(tile) ? 10 : 0)
+    }
+    const second = open.sort((a, b) => score(b) - score(a))[0]
+    faces[slots.indexOf(first)] = faces[slots.indexOf(second)] = face
+    remaining = remaining.filter(tile => tile !== first && tile !== second)
+  }
+  return faces
+}
+
 // Deal along a legal removal sequence. Each face occurs exactly twice, and
 // removing tiles only opens more sides, so every legal choice stays solvable.
 export function deal(level: number, previous?: Game, random = Math.random): Game {
   const game: Game = {
     level, completed: previous?.completed ?? 0, sound: previous?.sound ?? true, faces: [], found: [],
   }
-  if (levels[level - 1].counting) {
+  const board = levels[level - 1]
+  if ('themes' in board) {
+    game.faces = dealChallenge(board, random)
+    return game
+  }
+  if (board.counting) {
     const order = piles.slice()
-    if (game.completed >= level) {
+    if (game.completed >= level || (previous?.level === level && won(previous))) {
       // Change the corner shapes and shuffle whole piles of equal size.
       const step = 1 + Math.floor(random() * (countingBoards.length - 1))
       game.formation = ((previous?.formation ?? 0) + step) % countingBoards.length
@@ -104,13 +147,13 @@ export function deal(level: number, previous?: Game, random = Math.random): Game
     game.faces = order.flat()
     return game
   }
-  const { slots, warmup, lookalikes } = levels[level - 1]
+  const { slots, warmup, lookalikes } = board
   if (level === 1 && !game.completed) {
     game.faces = ['red pins', 'basketball', 'gold sailboat', 'red rocket', 'red rocket', 'gold sailboat', 'red pins', 'basketball']
     return game
   }
   const bag = pickFaces(slots.length / 2, lookalikes, random)
-  if (level === 4 || level === 9) {
+  if (level === 5) {
     // Introduce the two pin designs together, with all four free to tap.
     for (const pins of families[0]) bag.push(...bag.splice(bag.indexOf(pins), 1))
   }
@@ -158,17 +201,17 @@ export function match(game: Game, a: number, b: number) {
   const open = openTiles(game)
   if (a === b || !open.includes(a) || !open.includes(b) || game.faces[a] !== game.faces[b]) return false
   game.found.push(game.faces[a])
-  if (won(game)) game.completed = Math.max(game.completed, game.level)
+  if (won(game) && game.level === game.completed + 1) game.completed++
   return true
 }
 
 export function restore(saved: unknown): Game {
   const g = saved as Game | null
   if (!g || !Number.isInteger(g.completed) || g.completed < 0 || g.completed > levels.length ||
-    !Number.isInteger(g.level) || g.level < 1 || g.level > Math.min(levels.length, g.completed + 1) ||
+    !unlocked(g.level, g.completed) ||
     (g.formation !== undefined && (!Number.isInteger(g.formation) || !countingBoards[g.formation])) ||
     typeof g.sound !== 'boolean' || !Array.isArray(g.found) || !Array.isArray(g.faces) ||
-    g.faces.length !== levels[g.level - 1].slots.length || g.found.length > g.faces.length / 2) {
+    g.faces.length !== boardFor(g).slots.length || g.found.length > g.faces.length / 2) {
     return deal(1)
   }
   const { counting } = boardFor(g)

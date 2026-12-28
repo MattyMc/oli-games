@@ -3,9 +3,14 @@ export const marks = {
   R: 'scarlet-pin', B: 'cobalt-pin',
   G: 'orange-starfish', S: 'blue-starfish',
   P: 'pink-shell', T: 'blue-shell',
+  A: 'red-balloon', D: 'blue-balloon',
+  L: 'gold-sailboat', F: 'red-sailboat',
+  K: 'blue-kite', V: 'purple-kite',
+  C: 'red-car', E: 'green-car',
+  X: 'red-rocket', Y: 'blue-rocket',
 } as const
 
-export const patterns = {
+const pins = {
   'six red pins': ['RRR', 'RRR'],
   'six pins, blue at the top corners': ['BRB', 'RRR'],
   'six pins, blue at the bottom corners': ['RRR', 'BRB'],
@@ -13,18 +18,66 @@ export const patterns = {
   'six pins, blue down the middle': ['RBR', 'RBR'],
   'four red pins': ['RR', 'RR'],
   'six pins, blue across the top': ['BBB', 'RRR'],
+} as const
+const stars = {
   'five gold stars': ['GG', 'G', 'GG'],
   'six gold stars': ['GGG', 'GGG'],
   'four gold stars': ['GG', 'GG'],
   'five stars, blue in the centre': ['GG', 'S', 'GG'],
   'five stars, blue at top left and bottom right': ['SG', 'G', 'GS'],
+} as const
+const shells = {
   'four pink shells': ['PP', 'PP'],
   'five pink shells': ['PP', 'P', 'PP'],
   'six shells, blue at top left and bottom right': ['TPP', 'PPT'],
   'six shells, blue at top right and bottom left': ['PPT', 'TPP'],
+  'five shells, blue in the centre': ['PP', 'T', 'PP'],
+  'four shells, blue on the left': ['TP', 'TP'],
+} as const
+const balloons = {
+  'three red balloons': ['A', 'AA'],
+  'four red balloons': ['AA', 'AA'],
+  'four balloons, blue on the right': ['AD', 'AD'],
+  'four balloons, blue on the left': ['DA', 'DA'],
+  'five red balloons': ['AA', 'A', 'AA'],
+  'five balloons, blue in the centre': ['AA', 'D', 'AA'],
+} as const
+const boats = {
+  'three gold boats': ['L', 'LL'],
+  'four gold boats': ['LL', 'LL'],
+  'four boats, red at the top': ['FF', 'LL'],
+  'four boats, red at the bottom': ['LL', 'FF'],
+  'five gold boats': ['LL', 'L', 'LL'],
+  'five boats, red in the centre': ['LL', 'F', 'LL'],
+} as const
+const kites = {
+  'four blue kites': ['KK', 'KK'],
+  'four kites, purple at top left and bottom right': ['VK', 'KV'],
+  'four kites, purple at top right and bottom left': ['KV', 'VK'],
+  'five blue kites': ['KK', 'K', 'KK'],
+  'five kites, purple in the centre': ['KK', 'V', 'KK'],
+  'six blue kites': ['KKK', 'KKK'],
+} as const
+const cars = {
+  'three red cars': ['C', 'CC'],
+  'four red cars': ['CC', 'CC'],
+  'four cars, green on the right': ['CE', 'CE'],
+  'four cars, green on the left': ['EC', 'EC'],
+  'six cars, green down the middle': ['CEC', 'CEC'],
+  'six cars, green in the top corners': ['ECE', 'CCC'],
+} as const
+const rockets = {
+  'three red rockets': ['X', 'XX'],
+  'four red rockets': ['XX', 'XX'],
+  'four rockets, blue at top left and bottom right': ['YX', 'XY'],
+  'four rockets, blue at top right and bottom left': ['XY', 'YX'],
+  'five red rockets': ['XX', 'X', 'XX'],
+  'five rockets, blue in the centre': ['XX', 'Y', 'XX'],
 } as const
 
-type Pattern = keyof typeof patterns
+export const sets = { pins, stars, shells, balloons, boats, kites, cars, rockets }
+export const patterns = { ...pins, ...stars, ...shells, ...balloons, ...boats, ...kites, ...cars, ...rockets }
+export type Pattern = keyof typeof patterns
 export function isPattern(face: unknown): face is Pattern {
   return typeof face === 'string' && Object.hasOwn(patterns, face)
 }
