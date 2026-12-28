@@ -29,16 +29,6 @@ export function isPattern(face: unknown): face is Pattern {
   return typeof face === 'string' && Object.hasOwn(patterns, face)
 }
 
-// Positions are in tile widths and heights. Four stepped wings surround a
-// three-tier bridge. IDs 12–15 mark the outer piles and the bridge is 16.
-const positions = [
-  [1, 0], [1.5, 1.18], [2.5, 1.18],
-  [8, 0], [7.5, 1.18], [6.5, 1.18],
-  [1, 4.3], [1.5, 3.17], [2.5, 3.17],
-  [8, 4.3], [7.5, 3.17], [6.5, 3.17],
-  [0, 2.15], [9, 2.15], [4.5, .4], [4.5, 3.9],
-]
-
 // One legal solution. The three pin designs are available together on the
 // first turn. Reading the route backwards builds the piles from the bottom.
 const route: [Pattern, number, number][] = [
@@ -60,18 +50,49 @@ const route: [Pattern, number, number][] = [
   ['five stars, blue at top left and bottom right', 4, 7],
 ]
 
-export const piles = Array.from({ length: positions.length + 1 }, () => [] as Pattern[])
+// Keep the original pile and face order so earlier saves still work.
+// Each corner has a single tile, a group of three, then another single.
+// The sides hold two tiles each, the ends one each, and the centre six.
+export const piles = Array.from({ length: 17 }, () => [] as Pattern[])
 for (const [face, a, b] of route.slice().reverse()) {
   piles[a].push(face)
   piles[b].push(face)
 }
 
-export const countingBoard = {
-  width: 10, height: 5.3, stacked: true, warmup: false, lookalikes: 0,
+// Local coordinates in tile widths and heights, from the outside in.
+// The high tile of a bridge frees both supports. The stairs and elbow
+// reveal one tile at a time. Each shape has the same playable top slots.
+type Position = [x: number, y: number, z: number]
+const corners: Position[][] = [
+  // Bridge
+  [[.5, 0, 0], [1, 1.125, 0], [2, 1.125, 0], [1.5, 1, 1], [3.25, .5, 0]],
+  // Diagonal stairs
+  [[.25, .125, 0], [1.25, 1.125, 0], [1.625, .75, 1], [2, .375, 2], [3.25, 1, 0]],
+  // Elbow
+  [[.125, .25, 0], [1.25, 1.125, 0], [1.25, .625, 1], [1.75, .625, 2], [3, 1, 0]],
+  // Crosswise bridge
+  [[.5, 1.125, 0], [1.875, .125, 0], [1.875, 1.125, 0], [1.625, .5, 1], [3.125, .125, 0]],
+]
+
+const width = 10
+const height = 5.5
+const centre: Position[] = [
+  [0, 2.25, 0], [.375, 2.25, 1], [9, 2.25, 0], [8.625, 2.25, 1],
+  [4.5, .25, 0], [4.5, 4.25, 0],
+  // Bottom middle comes off after at least one edge of the pyramid.
+  [4.5, 2.375, 0], [5.5, 2.375, 0], [3.5, 2.375, 0],
+  [4, 2.25, 1], [5, 2.25, 1], [4.5, 2.125, 2],
+]
+
+// Mirror the shapes to face the centre. Replays move them between corners.
+export const countingBoards = corners.map((_, shift) => ({
+  width, height, stacked: true, counting: true, warmup: false, lookalikes: 0,
   slots: [
-    ...positions.flatMap(([x, y], i) => piles[i].map((_, z) => ({ x, y, z }))),
-    // Leave the middle of the bottom row until after at least one edge.
-    ...[[4.5, 0], [5.5, 0], [3.5, 0], [4, 1], [5, 1], [4.5, 2]]
-      .map(([x, z]) => ({ x, y: 2.15, z })),
+    ...corners.flatMap((_, i) => corners[(i + shift) % corners.length].map(([x, y, z]) => ({
+      x: i % 2 ? width - 1 - x : x,
+      y: i < 2 ? y : height - 1 - y,
+      z,
+    }))),
+    ...centre.map(([x, y, z]) => ({ x, y, z })),
   ],
-}
+}))

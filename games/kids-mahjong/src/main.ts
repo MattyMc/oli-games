@@ -1,7 +1,7 @@
 import { connectRoom, enableOffline } from '../../../shared/room.ts'
 import { deviceStore } from '../../../shared/device-store.ts'
 import metadata from '../game.json' with { type: 'json' }
-import { countingBoard, isPattern, marks, patterns } from './patterns.ts'
+import { isPattern, marks, patterns } from './patterns.ts'
 import { listen, silence, type Effect } from './sound.ts'
 import { boardFor, deal, hint, levels, match, openTiles, restore, won } from './game.ts'
 
@@ -23,7 +23,7 @@ const lock = '<svg viewBox="0 0 40 40" class="lock" aria-hidden="true"><use href
 const settings = deviceStore(metadata.storageKey + '.audio')
 const preferences = settings.read() as { music?: boolean, effects?: boolean } | null
 const enabled = { music: preferences?.music !== false, effects: preferences?.effects !== false }
-const counting = () => boardFor(game) === countingBoard
+const counting = () => boardFor(game).counting
 const small = matchMedia('(orientation: portrait)')
 let tiles: HTMLButtonElement[] = []
 let selected: number | undefined
@@ -77,7 +77,7 @@ for (const key of ['music', 'effects'] as const) {
 
 function instructions() {
   const layout = boardFor(game)
-  if (layout === countingBoard) return ''
+  if (layout.counting) return ''
   if (layout.warmup) return game.level === 1 ? 'Tap two matching tiles' : 'Look closely at the stripes'
   return game.level === 3 ? 'Match the bright end tiles' : 'Match the bright tiles exactly'
 }
@@ -86,24 +86,20 @@ function placeTiles() {
   const layout = boardFor(game)
   // Rotate the entire final formation in portrait so the same pairs stay free.
   const wrap = game.level === 1 && narrow.matches
-  const turn = counting() && small.matches
+  const turn = layout.counting && small.matches
   const cols = wrap ? 2 : turn ? layout.height : layout.width
   const rows = wrap ? 4 : turn ? layout.width : layout.height
   board.classList.toggle('dense', rows >= 5)
   board.classList.toggle('intro', layout.warmup)
-  board.style.setProperty('--ratio', String(cols / rows * (counting() ? .84 : 1.113 / 1.298)))
+  board.style.setProperty('--ratio', String(cols / rows * (layout.counting ? .84 : 1.113 / 1.298)))
   board.style.setProperty('--cols', String(cols))
   board.style.setProperty('--rows', String(rows))
   tiles.forEach((tile, i) => {
     const slot = layout.slots[i]
     const x = wrap ? i % 2 : turn ? layout.height - 1 - slot.y : slot.x
     const y = wrap ? Math.floor(i / 2) : turn ? slot.x : slot.y
-    const lift = counting() ? slot.z : 0
-    // Step each outer pile away from its neighbour so it never hides a stripe.
-    const lean = x < (cols - 1) / 2 ? -1 : 1
-    tile.style.left = (x + lean * lift * .063) * 100 / cols + '%'
-    const rise = turn && y > (rows - 1) / 2 ? .08 : -.107
-    tile.style.top = (y + lift * rise) * 100 / rows + '%'
+    tile.style.left = x * 100 / cols + '%'
+    tile.style.top = y * 100 / rows + '%'
     tile.style.setProperty('--layer', String(slot.z))
     tile.classList.toggle('raised', !!slot.z)
   })
@@ -203,7 +199,7 @@ function choose(i: number) {
     }
   } else {
     sound('tap')
-    message.textContent = counting() ? 'Check the count and the colours' : 'Look closely and try again'
+    message.textContent = counting() ? '' : 'Look closely and try again'
     highlights = []
     if (!reduced.matches) {
       for (const target of [tiles[first], tile]) {

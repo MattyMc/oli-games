@@ -115,7 +115,7 @@ button:not(.tile):enabled:active { transform: scale(.94); }
   #board.intro { max-width: 73vw; max-height: 65dvh; width: min(73vw,65dvh * var(--shape)); }
 }
 
-/* The final level has smaller, thicker piles. Lower tiles only show their rim. */
+/* The final level leaves part of each lower tile visible under its neighbour. */
 .counting #play-area { width: 88%; }
 .counting .tile {
   width: calc(98% / var(--cols)); margin-left: calc(1% / var(--cols));
@@ -123,11 +123,11 @@ button:not(.tile):enabled:active { transform: scale(.94); }
   filter: drop-shadow(0 .5dvh .38dvh #001c17b0);
 }
 .counting .tile.blocked {
-  filter: brightness(.87) drop-shadow(0 .55dvh .4dvh #00120ec9);
+  filter: brightness(.79) drop-shadow(0 .55dvh .4dvh #00120ec9);
   pointer-events: none;
 }
 .counting .tile.raised { filter: drop-shadow(0 .7dvh .32dvh #00100ce0); }
-.counting .tile.raised.blocked { filter: brightness(.91) drop-shadow(0 .52dvh .35dvh #00100cbd); }
+.counting .tile.raised.blocked { filter: brightness(.82) drop-shadow(0 .52dvh .35dvh #00100cbd); }
 .pattern {
   position: absolute; inset: 7% 8% 16%; pointer-events: none;
   display: flex; flex-direction: column; align-items: stretch;

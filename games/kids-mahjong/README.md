@@ -2,7 +2,7 @@
 
 **iPad and phone · Either orientation · Ages 5–7** · [Play Kids Mahjong](https://mattymc.github.io/oli-games/kids-mahjong/) · [Open Game Room](https://mattymc.github.io/oli-games/)
 
-Tap two identical tiles to take them off the table. Tap a tile to lift it and mark it with a gold check. Find its exact match. The counter shows how many pairs are left. There is no clock, life counter or penalty for trying a pair. Tap a selected tile again to put it back.
+Tap two identical tiles to take them off the table. Tap a tile to lift it and mark it with a gold check. Find its exact match. The counter shows how many pairs are left. There is no clock, life counter or penalty for trying a pair. Tap a selected tile again to put it back. On Level 15, a miss clears the selection with a soft tap and a wiggle.
 
 ## Playing together
 
@@ -10,7 +10,7 @@ Tap two identical tiles to take them off the table. Tap a tile to lift it and ma
 - **Level 2** has five pairs. Look at the bowling pins. Two red bands go with two red bands, and one blue band goes with one blue band.
 - **Levels 3–5** introduce the Mahjong rule. A tile needs a clear left or right side. Removing a pair frees up other tiles. Shaded tiles with a lock must wait.
 - **Levels 6–14** add stacks. A tile must also be clear on top. Look for differences like one or two windows on a rocket, stripes on a sail or the number of dots on a die.
-- **[Level 15](https://mattymc.github.io/oli-games/kids-mahjong/?practice=15)** puts 32 tiles into small staggered piles and a raised middle row. Start with the uncovered tiles at the ends. Count the pins, stars or shells and check each colour’s position. Two sets of six pins might both have two blue pins, but do the blue ones sit in the same corners?
+- **[Level 15](https://mattymc.github.io/oli-games/kids-mahjong/?practice=15)** has 32 tiles in little bridges, diagonal steps and a three-tier centre. Lift the top tile of a bridge to free both tiles underneath. Steps reveal one tile at a time. The piles change places on replay. Count the pins, stars or shells and check each colour’s position. Two sets of six pins might both have two blue pins, but do the blue ones sit in the same corners?
 - **Hint** lights a playable pair on request. If the selected tile can be matched now, Hint shows its partner. Otherwise it shows another pair. Every legal match leaves a way to finish.
 
 ## Controls and saves

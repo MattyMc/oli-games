@@ -1,4 +1,4 @@
-import { countingBoard, isPattern, piles, type patterns } from './patterns.ts'
+import { countingBoards, isPattern, piles, type patterns } from './patterns.ts'
 
 // Treat close variants as different faces. Later boards deliberately include both.
 export const families = [
@@ -21,7 +21,7 @@ function layout(rows: number[], lookalikes: number, raised: [number, number][] =
     for (let i = 0; i < count; i++) slots.push({ x: (width - count) / 2 + i, y, z: 0 })
   }
   for (const [x, y] of raised) slots.push({ x, y, z: 1 })
-  return { width, height: rows.length, slots, warmup, lookalikes, stacked: raised.length > 0 }
+  return { width, height: rows.length, slots, warmup, lookalikes, counting: false, stacked: raised.length > 0 }
 }
 
 export const levels = [
@@ -39,20 +39,22 @@ export const levels = [
   layout([4, 6, 4, 6, 4], 5, [[1.5, 1.5], [3.5, 2.5]]),
   layout([4, 6, 6, 4], 6, [[1, .5], [2, .5], [3, .5], [4, .5], [1, 2.5], [2, 2.5], [3, 2.5], [4, 2.5]]),
   layout([4, 6, 6, 6, 4], 6, [[1.5, 1.5], [3.5, 1.5], [1.5, 2.5], [3.5, 2.5]]),
-  countingBoard,
+  countingBoards[0],
 ]
 
 // Earlier Level 15 saves have the same tile count, but used the single-picture layout.
 const originalFinale = layout([4, 6, 6, 6, 4], 7, [[1, 1.5], [2, 1.5], [3, 1.5], [4, 1.5], [2, 2.5], [3, 2.5]])
 export function boardFor(game: Game) {
   const board = levels[game.level - 1]
-  return board === countingBoard && !isPattern(game.faces[0]) ? originalFinale : board
+  if (!board.counting) return board
+  return isPattern(game.faces[0]) ? countingBoards[game.formation ?? 0] : originalFinale
 }
 
 export interface Game {
   level: number
   completed: number
   sound: boolean
+  formation?: number
   faces: Face[]
   found: Face[]
 }
@@ -88,10 +90,12 @@ export function deal(level: number, previous?: Game, random = Math.random): Game
   const game: Game = {
     level, completed: previous?.completed ?? 0, sound: previous?.sound ?? true, faces: [], found: [],
   }
-  if (levels[level - 1] === countingBoard) {
-    // Reshuffle whole piles of equal height on replay so slot positions stay valid.
+  if (levels[level - 1].counting) {
     const order = piles.slice()
     if (game.completed >= level) {
+      // Change the corner shapes and shuffle whole piles of equal size.
+      const step = 1 + Math.floor(random() * (countingBoards.length - 1))
+      game.formation = ((previous?.formation ?? 0) + step) % countingBoards.length
       for (const size of new Set(piles.map(pile => pile.length))) {
         const subset = shuffle(piles.filter(pile => pile.length === size), random)
         piles.forEach((pile, i) => { if (pile.length === size) order[i] = subset.pop()! })
@@ -162,11 +166,12 @@ export function restore(saved: unknown): Game {
   const g = saved as Game | null
   if (!g || !Number.isInteger(g.completed) || g.completed < 0 || g.completed > levels.length ||
     !Number.isInteger(g.level) || g.level < 1 || g.level > Math.min(levels.length, g.completed + 1) ||
+    (g.formation !== undefined && (!Number.isInteger(g.formation) || !countingBoards[g.formation])) ||
     typeof g.sound !== 'boolean' || !Array.isArray(g.found) || !Array.isArray(g.faces) ||
     g.faces.length !== levels[g.level - 1].slots.length || g.found.length > g.faces.length / 2) {
     return deal(1)
   }
-  const counting = boardFor(g) === countingBoard
+  const { counting } = boardFor(g)
   if (!g.faces.every(face => (counting ? isPattern(face) : !isPattern(face) && pictures.includes(face)) &&
     g.faces.filter(f => f === face).length === 2)) {
     return deal(1)

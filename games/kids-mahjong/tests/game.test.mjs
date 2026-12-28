@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { patterns, marks, countingBoard, isPattern } from '../src/patterns.ts'
+import { patterns, marks, countingBoards, isPattern } from '../src/patterns.ts'
 import { boardFor, families, pictures, deal, hint, levels, match, openTiles, restore, won } from '../src/game.ts'
 
 const start = level => deal(level, { completed: level - 1, sound: true })
@@ -62,15 +62,23 @@ test('all layouts fit the available artwork and every possible sequence of valid
       assert.ok(slot.y >= 0 && slot.y + 1 <= layout.height)
     }
     for (let seed = 1; seed <= 6; seed++) {
-      let s = seed
-      const completed = layout === countingBoard && seed > 1 ? index + 1 : index
+      let s = seed * 66047
+      const completed = layout.counting && seed > 1 ? index + 1 : index
       const game = deal(index + 1, { completed, sound: false }, () => (s = s * 16807 % 2147483647) / 2147483647)
-      assert.equal(game.faces.length, layout.slots.length)
+      const board = boardFor(game)
+      assert.equal(game.faces.length, board.slots.length)
+      for (const [i, a] of board.slots.entries()) {
+        for (const b of board.slots.slice(i + 1)) {
+          if (Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1) {
+            assert.notEqual(a.z, b.z, 'only different layers may overlap')
+          }
+        }
+      }
       const close = families.filter(group => group.every(face => game.faces.includes(face)))
       assert.equal(close.length, layout.lookalikes)
-      if (game.level >= 2 && layout !== countingBoard) assert.ok(close.includes(families[0]))
+      if (game.level >= 2 && !layout.counting) assert.ok(close.includes(families[0]))
       for (const face of game.faces) {
-        assert.ok(layout === countingBoard ? isPattern(face) : pictures.includes(face))
+        assert.ok(layout.counting ? isPattern(face) : pictures.includes(face))
         assert.equal(game.faces.filter(f => f === face).length, 2)
       }
       const seen = new Set()
@@ -156,6 +164,33 @@ test('counting patterns are unique, complete and require exact colours in the ri
   assert.equal(restore({ ...game, faces: game.faces.map(name => name === red ? 'basketball' : name) }).level, 1)
 })
 
+test('a bridge frees both tiles beneath it and the diagonal steps free one at a time', () => {
+  const game = start(15)
+  const reveal = face => {
+    const before = openTiles(game)
+    assert.ok(match(game, ...hint(game, game.faces.indexOf(face))))
+    return openTiles(game).filter(i => !before.includes(i)).map(i => game.faces[i])
+  }
+  assert.deepEqual(reveal('five gold stars'), ['four gold stars', 'six gold stars'])
+  assert.deepEqual(reveal('six pins, blue at the bottom corners'), ['four red pins'])
+  assert.deepEqual(restore(game), game)
+})
+
+test('all four arrangements survive saves, and a replay moves the piles', () => {
+  const seen = new Set()
+  let game = start(15)
+  for (let i = 0; i < countingBoards.length; i++) {
+    seen.add(boardFor(game))
+    assert.equal(openTiles(game).length, 17)
+    assert.ok(match(game, ...hint(game)))
+    assert.deepEqual(restore(JSON.parse(JSON.stringify(game))), game)
+    while (!won(game)) assert.ok(match(game, ...hint(game)))
+    game = deal(15, game, () => 0)
+  }
+  assert.equal(seen.size, countingBoards.length)
+  assert.equal(restore({ ...game, formation: countingBoards.length }).level, 1)
+})
+
 test('an old last-level save finishes on its original board and redeals as a counting puzzle', () => {
   const old = {
     level: 15, completed: 14, sound: false, found: ['red rocket'],
@@ -168,7 +203,7 @@ test('an old last-level save finishes on its original board and redeals as a cou
   }
   const restored = restore(old)
   assert.deepEqual(restored, old)
-  assert.notEqual(boardFor(restored), countingBoard)
+  assert.equal(boardFor(restored).counting, false)
   while (!won(restored)) assert.ok(match(restored, ...hint(restored)))
-  assert.equal(boardFor(deal(15, restored)), countingBoard)
+  assert.equal(boardFor(deal(15, restored)).counting, true)
 })
