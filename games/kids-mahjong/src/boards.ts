@@ -33,61 +33,94 @@ const wings = reflect(true, false)
 const rows = reflect(false, true)
 const turn = reflect(true, true)
 
-type Theme = keyof typeof sets
-function board(themes: [Theme, Theme, Theme], ...pieces: Slot[][]) {
-  return { width, height, themes, slots: pieces.flat(), counting: true, stacked: true, warmup: false, lookalikes: 0 }
+function formation(...pieces: Slot[][]) {
+  return { width, height, slots: pieces.flat(), counting: true, stacked: true, warmup: false, lookalikes: 0 }
 }
 
-export type Challenge = ReturnType<typeof board>
-
-// Children meet counting patterns while the boards still have room to
-// breathe. The first few focus on wide colour bands and simple counts.
-export const earlyBoards = [
+// Previous deals store faces by slot index. Preserve the old ordering
+// for saved boards, and reuse the shapes that fit the new progression.
+export const previousBoards = [
   // 6 · First steps
-  board(['pins', 'stars', 'shells'],
+  formation(
     wings(tile(1, .625), step(2.875, 1.125), tile(.375, 2.25),
       tile(1, 3.875), step(2.875, 3.375)),
     rise(4.5, 1), rise(4.5, 3.5)),
   // 7 · Crossing
-  board(['boats', 'balloons', 'cars'],
+  formation(
     turn(tile(.5, 1), tile(1.875, .25), rise(3.25, 1.25), bridge(1.125, 2.625),
       tile(1.875, 4.25), tile(3.25, 3.375)),
     rise(4.5, 2.25)),
   // 8 · Wings
-  board(['pins', 'shells', 'kites'],
+  formation(
     wings(tile(.25, .125), bridge(2.125, 1), tile(.875, 2.25),
       step(2.5, 2.25), tile(.25, 4.375), tile(2, 3.75)),
     tile(4.5, .5), rise(4.5, 2.25), tile(4.5, 4)),
   // 9 · Falling stars
-  board(['rockets', 'stars', 'pins'],
+  formation(
     turn(tile(.25, .25), tile(1.5, 1.375), bridge(3, .125),
       tile(.25, 2.875), slope(3.125, 2.25), tile(1.625, 3.375), step(3.375, 4.375))),
   // 10 · Piers
-  board(['boats', 'shells', 'stars'],
+  formation(
     wings(bridge(1, .375), tile(3.125, .125), tile(.5, 1.875), upright(2.375, 2.25),
       tile(.5, 3.25), tile(1.75, 4.25), step(3.125, 4)),
     tile(4.5, 1), step(4.5, 2.25), tile(4.5, 3.5)),
   // 11 · Runway
-  board(['cars', 'balloons', 'rockets'],
+  formation(
     rows(tile(0, 1.125), tile(1.25, .375), bend(2.75, .875), bridge(4.5, .5),
       tile(6, 1.125), step(7.5, .25), tile(9, 1.25)),
     step(1.25, 2.25), step(7.75, 2.25)),
   // 12 · Windmills
-  board(['kites', 'stars', 'balloons'],
+  formation(
     turn(bend(.5, .75), tile(2, 0), tile(3.375, 1), tile(.5, 2.375),
       upright(2, 2.125), bridge(1.125, 4), tile(3, 3.875)),
     tile(4.5, .125), rise(4.5, 2.25), tile(4.5, 4.375)),
   // 13 · Split lane
-  board(['pins', 'cars', 'boats'],
+  formation(
     rows(bridge(.625, .5), tile(2.25, 1.375), tile(3.375, .125), rise(4.5, .75),
       tile(5.625, .125), tile(6.75, 1.375), bridge(8.375, .5)),
     tile(.25, 2.25), peak(4.5, 2.375), tile(8.75, 2.25)),
   // 14 · Lanterns
-  board(['shells', 'rockets', 'kites'],
+  formation(
     wings(tile(.125, 1.625), bridge(1.875, .25), tile(3.375, 1.25),
       square(1.875, 2.375), rise(.125, 3.75), tile(1.625, 4.25), tile(3.25, 4)),
     tile(4.5, .125), step(4.5, 2.25), tile(4.5, 4.375)),
 ]
+
+// Gradually cover more tiles. Introduce a three-high slope before
+// combining it with broad bridges and finally a three-tier pyramid.
+export const earlyBoards = [
+  previousBoards[0], // 6 · First steps
+  previousBoards[1], // 7 · Crossing
+  // 8 · Wings
+  formation(
+    wings(tile(.25, .125), bridge(2.125, 1), tile(.875, 2.25),
+      step(2.5, 2.25), tile(.25, 4.375), tile(2, 3.75)),
+    rise(4.5, 1), rise(4.5, 3.5)),
+  // 9 · Cross the bridges
+  formation(
+    turn(tile(.25, .25), tile(1.5, 1.375), bridge(3, .125), tile(.25, 2.875),
+      upright(3.125, 2.25), tile(1.625, 3.375), tile(3.375, 4.375))),
+  previousBoards[3], // 10 · Falling stars
+  // 11 · Piers
+  formation(
+    wings(bridge(1, .375), tile(3.125, .125), tile(.5, 1.875), slope(2.375, 2.25),
+      tile(.5, 3.25), step(2.5, 4.125)),
+    tile(4.5, 1), step(4.5, 2.25), tile(4.5, 3.5)),
+  previousBoards[5], // 12 · Runway
+  // 13 · Split lane
+  formation(
+    turn(bridge(.625, .5), tile(2.25, 1.375), tile(3.375, .125),
+      tile(5.625, .125), tile(6.75, 1.375), step(8.375, .5)),
+    rise(4.5, .625), tile(.25, 2.25), peak(4.5, 2.375), tile(8.75, 2.25)),
+  previousBoards[6], // 14 · Windmills
+]
+
+type Theme = keyof typeof sets
+function board(themes: [Theme, Theme, Theme], ...pieces: Slot[][]) {
+  return { ...formation(...pieces), themes }
+}
+
+export type Challenge = ReturnType<typeof board>
 
 // Each level has its own silhouette. Alternate short boards and deeper
 // piles without shrinking the pictures or introducing a new matching rule.

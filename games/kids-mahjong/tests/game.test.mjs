@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { patterns, marks, countingBoards, isPattern, sets } from '../src/patterns.ts'
+import { patterns, marks, countingBoards, isPattern, lessons, sets } from '../src/patterns.ts'
 import { boardFor, families, pictures, deal, hint, levels, match, openTiles, restore, unlocked, won } from '../src/game.ts'
 
 const start = level => deal(level, { completed: level - 1, sound: true })
@@ -21,18 +21,20 @@ test('the first board has four easy pairs and no blocked tiles', () => {
 })
 
 test('a side opens after a neighbor leaves, and even edge tiles wait for a stack above', () => {
-  const game = start(3)
-  game.faces = ['red pins','blue pins','football','red pins','basketball','basketball','football','red car','blue pins','red car']
+  const game = {
+    level: 3, completed: 2, found: [], sound: true,
+    faces: ['red pins','blue pins','football','red pins','basketball','basketball','football','red car','blue pins','red car'],
+  }
   assert.deepEqual(openTiles(game), [0,2,3,6,7,9])
   assert.equal(match(game, 4, 5), false)
   assert.ok(match(game, 0, 3))
   assert.deepEqual(openTiles(game), [1,2,4,6,7,9])
   assert.ok(match(game, 2, 6))
   assert.ok(match(game, 4, 5))
-  const stacked = start(5)
-  assert.deepEqual(openTiles(stacked), [16,17,18,19])
-  assert.ok(match(stacked, ...hint(stacked)))
-  assert.ok(openTiles(stacked).some(id => id < 16))
+  const stacked = start(4)
+  assert.equal(openTiles(stacked).includes(0), false)
+  assert.ok(match(stacked, ...hint(stacked, 12)))
+  assert.ok(openTiles(stacked).includes(0))
 })
 
 test('different stripes are never interchangeable, even when all four pins are free', () => {
@@ -124,11 +126,11 @@ test('progress, unlocked levels, sound and finished boards survive reopening and
 
 test('invalid saves, repeated matches and unsolvable deals start safely', () => {
   const g = start(3)
-  for (const data of [null, {}, { ...g, completed: -1 }, { ...g, level: levels.length + 1 }, { ...g, sound: 'true' },
+  for (const data of [null, {}, { ...g, completed: -1 }, { ...g, level: levels.length + 1 }, { ...g, layoutVersion: 999 }, { ...g, sound: 'true' },
     { ...g, faces: [] }, { ...g, faces: g.faces.map(() => 'red balloon') }, { ...g, found: ['unknown'] },
     { ...g, found: [g.faces[0],g.faces[0]] },
     { ...g, found: [g.faces[1]] },
-    { ...start(4), faces: ['blue pins','red rocket','basketball','red balloon','green car','blue pins','red balloon','blue kite','red rocket','blue kite','green car','basketball'] },
+    { level: 4, completed: 3, found: [], sound: true, faces: ['blue pins','red rocket','basketball','red balloon','green car','blue pins','red balloon','blue kite','red rocket','blue kite','green car','basketball'] },
   ]) assert.deepEqual(restore(data), deal(1))
 })
 
@@ -243,10 +245,55 @@ test('players who cleared the original 15 levels can start the new boards and ke
   assert.equal(deal(1, restore(game)).completed, 30)
 })
 
-test('the first stack is on 4, with counting and colour positions from 6', () => {
-  assert.equal(levels.findIndex(board => board.stacked) + 1, 4)
-  assert.equal(levels.findIndex(board => board.counting) + 1, 6)
-  assert.deepEqual(levels.slice(0, 10).map(board => board.slots.length / 2), [4,5,6,8,10,9,10,11,12,14])
+test('boards build up to 15 without jumps in size or sudden walls of blocked tiles', () => {
+  let last = { pairs: 4, blocked: 0, open: 8 }
+  for (let level = 1; level <= 15; level++) {
+    const game = start(level)
+    const layout = boardFor(game)
+    const pairs = layout.slots.length / 2
+    const choices = openTiles(game)
+    const blocked = game.faces.length - choices.length
+    const height = 1 + Math.max(...layout.slots.map(s => s.z))
+    const playable = choices.length - new Set(choices.map(i => game.faces[i])).size
+    assert.ok(pairs >= last.pairs && pairs <= last.pairs + 1, 'pairs on ' + level)
+    assert.ok(blocked >= last.blocked && blocked <= last.blocked + 2, 'blocked on ' + level)
+    assert.ok(choices.length >= last.open, 'open tiles on ' + level)
+    assert.equal(height, level < 4 ? 1 : level < 10 ? 2 : 3)
+    assert.equal(playable, level === 1 ? 4 : level < 13 ? 5 : 6)
+    assert.equal(layout.counting, level >= 6)
+    last = { pairs, blocked, open: choices.length }
+  }
+  assert.deepEqual(last, { pairs: 16, blocked: 15, open: 17 })
+})
+
+test('every early deal teaches count before colour and position, even on replay', () => {
+  for (const random of [() => 0, () => .49, () => .999]) {
+    const picture = deal(5, { completed: 30, sound: true }, random)
+    const dice = openTiles(picture).map(i => picture.faces[i])
+    for (const face of ['three dots', 'five dots']) assert.equal(dice.filter(f => f === face).length, 2)
+    for (let level = 6; level <= 15; level++) {
+      const game = deal(level, { completed: 30, sound: true }, random)
+      if (level < 15) {
+        const opening = openTiles(game).map(i => game.faces[i])
+        for (const face of lessons[level - 6].compare) {
+          assert.equal(opening.filter(f => f === face).length, 2, 'open comparison on ' + level)
+        }
+      }
+      const designs = [...new Set(game.faces)].map(face => patterns[face].join(''))
+      const mixed = designs.filter(d => new Set(d).size > 1).length
+      // Sorting removes position. A duplicate now needs a second look.
+      const counts = new Set(designs.map(d => [...d].sort().join('')))
+      const positional = designs.length - counts.size
+      assert.equal(mixed, [0,1,2,3,4,5,6,6,7,8][level - 6])
+      assert.equal(positional, [0,0,0,0,1,1,2,2,2,3][level - 6])
+      if (level === 6) assert.deepEqual([...new Set(designs.map(d => d.length))].sort(), [3,4,5])
+      if (level === 14) {
+        assert.ok(game.faces.includes('six pins, blue at the top corners'))
+        assert.ok(game.faces.includes('six pins, blue at the bottom corners'))
+        assert.ok(!game.faces.includes('six pins, blue down the middle'))
+      }
+    }
+  }
 })
 
 test('only finishing the next level advances progress, even on a locked practice board', () => {
@@ -266,6 +313,25 @@ test('only finishing the next level advances progress, even on a locked practice
   assert.equal(saved.completed, 3)
   assert.ok(unlocked(4, saved.completed))
   assert.equal(unlocked(5, saved.completed), false)
+})
+
+test('a previous deal keeps its own slots even when the new board has the same tile count', () => {
+  const old = {
+    level: 3, completed: 2, sound: false, found: ['three dots'],
+    faces: [
+      'three dots', 'five dots', 'basketball', 'red rocket', 'red rocket', 'basketball',
+      'red pins', 'blue pins', 'blue pins', 'red pins', 'five dots', 'three dots',
+    ],
+  }
+  const game = restore(old)
+  assert.deepEqual(game, old)
+  assert.deepEqual(openTiles(game), [1,3,4,7,8,10])
+  while (!won(game)) assert.ok(match(game, ...hint(game)))
+  const replay = deal(3, game)
+  assert.equal(replay.faces.length, old.faces.length)
+  assert.equal(openTiles(restore(replay)).length, 10)
+  assert.equal(replay.completed, 3)
+  assert.equal(replay.sound, false)
 })
 
 test('an in-progress picture board keeps its old stack until the new counting deal', () => {

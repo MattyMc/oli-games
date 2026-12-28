@@ -82,6 +82,68 @@ export function isPattern(face: unknown): face is Pattern {
   return typeof face === 'string' && Object.hasOwn(patterns, face)
 }
 
+// Deal the same visual distinctions on every replay of a learning board.
+// First compare counts, then colours, then identical colours in new positions.
+const plain = {
+  boats: ['three gold boats', 'four gold boats', 'five gold boats'],
+  balloons: ['three red balloons', 'four red balloons', 'five red balloons'],
+  rockets: ['three red rockets', 'four red rockets', 'five red rockets'],
+  kites: ['four blue kites', 'five blue kites', 'six blue kites'],
+  stars: ['four gold stars', 'five gold stars', 'six gold stars'],
+  pins: ['four red pins', 'five red pins', 'six red pins'],
+  shells: ['four pink shells', 'five pink shells'],
+  cars: ['three red cars', 'four red cars'],
+} as const
+
+// The comparison is always playable on the first turn. Shuffle it with
+// other open pairs so its position doesn't give away the answer.
+export const lessons: { compare: Pattern[], others: Pattern[] }[] = [
+  { // 6 · Count three, four or five.
+    compare: [...plain.boats],
+    others: [...plain.balloons, ...plain.rockets],
+  },
+  { // 7 · One blue centre
+    compare: ['five gold stars', 'five stars, blue in the centre'],
+    others: [...plain.balloons, ...plain.rockets, 'four gold stars', 'six gold stars'],
+  },
+  { // 8 · Two different centre colours
+    compare: ['five blue kites', 'five kites, purple in the centre'],
+    others: [...plain.pins, ...plain.stars, 'four blue kites', 'six blue kites', 'five stars, blue in the centre'],
+  },
+  { // 9 · Same board size, new detail along an edge
+    compare: ['four pink shells', 'four shells, blue on the left'],
+    others: [...plain.boats, ...plain.balloons, 'five pink shells',
+      'five boats, red in the centre', 'five balloons, blue in the centre'],
+  },
+  { // 10 · Left or right
+    compare: ['four cars, green on the left', 'four cars, green on the right'],
+    others: [...plain.rockets, ...plain.stars, ...plain.cars,
+      'five rockets, blue in the centre', 'five stars, blue in the centre'],
+  },
+  { // 11 · Top or bottom
+    compare: ['four boats, red at the top', 'four boats, red at the bottom'],
+    others: [...plain.boats, ...plain.balloons, ...plain.shells,
+      'five shells, blue in the centre', 'four shells, blue on the left', 'five balloons, blue in the centre'],
+  },
+  { // 12 · Follow two sets of stripes
+    compare: ['four cars, green on the left', 'four cars, green on the right',
+      'four balloons, blue on the left', 'four balloons, blue on the right'],
+    others: [...plain.cars, ...plain.balloons, ...plain.rockets,
+      'five balloons, blue in the centre', 'five rockets, blue in the centre'],
+  },
+  { // 13 · Read the diagonals
+    compare: ['six shells, blue at top left and bottom right', 'six shells, blue at top right and bottom left'],
+    others: [...plain.pins, ...plain.boats, ...plain.shells, 'six pins, blue down the middle',
+      'five boats, red in the centre', 'four boats, red at the top', 'four boats, red at the bottom'],
+  },
+  { // 14 · Compare both corner patterns before Level 15 adds a third arrangement.
+    compare: ['six red pins', 'six pins, blue at the top corners', 'six pins, blue at the bottom corners'],
+    others: ['four red pins', 'five red pins', ...plain.rockets, ...plain.shells,
+      'five rockets, blue in the centre', 'four shells, blue on the left', 'five shells, blue in the centre',
+      'four rockets, blue at top left and bottom right', 'four rockets, blue at top right and bottom left'],
+  },
+]
+
 // One legal solution. The three pin designs are available together on the
 // first turn. Reading the route backwards builds the piles from the bottom.
 const route: [Pattern, number, number][] = [

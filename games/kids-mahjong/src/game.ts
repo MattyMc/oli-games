@@ -1,5 +1,5 @@
-import { countingBoards, isPattern, piles, sets, type Pattern } from './patterns.ts'
-import { challenges, earlyBoards, type Challenge, type Slot } from './boards.ts'
+import { countingBoards, isPattern, piles, sets, lessons, type Pattern } from './patterns.ts'
+import { challenges, earlyBoards, previousBoards, type Challenge, type Slot } from './boards.ts'
 
 // Treat close variants as different faces. Later boards deliberately include both.
 export const families = [
@@ -44,8 +44,34 @@ const original = [
   layout([4, 6, 6, 6, 4], 7, [[1, 1.5], [2, 1.5], [3, 1.5], [4, 1.5], [2, 2.5], [3, 2.5]]),
 ]
 
+const previousLayouts = [original[0], original[1], original[3], original[5], original[8], ...previousBoards]
+
+// Leave clear space between short rows, so a child can see which ends
+// are free. A pair of raised tiles comes in only after the side rule.
+function pictureBoard(width: number, height: number, lookalikes: number, positions: [number, number, number?][]) {
+  const slots = positions.map(([x, y, z = 0]) => ({ x, y, z }))
+  return { width, height, lookalikes, slots, counting: false, warmup: false, stacked: slots.some(s => s.z > 0) }
+}
+
 export const levels: (ReturnType<typeof layout> | Challenge)[] = [
-  original[0], original[1], original[3], original[5], original[8],
+  original[0], original[1],
+  pictureBoard(5.75, 3.5, 1, [
+    [0, 0], [1, 0], [2, 0], [4.25, 0],
+    [.5, 1.25], [1.5, 1.25], [3.25, 1.25], [4.25, 1.25],
+    [.5, 2.5], [2.75, 2.5], [3.75, 2.5], [4.75, 2.5],
+  ]),
+  pictureBoard(6, 3.75, 2, [
+    [0, .125], [1, .125], [2, .125], [4, .125], [5, .125],
+    [1.25, 1.375], [3.75, 1.375],
+    [0, 2.75], [1, 2.75], [3, 2.75], [4, 2.75], [5, 2.75],
+    [.5, 0, 1], [4.5, 2.625, 1],
+  ]),
+  pictureBoard(6.5, 4, 3, [
+    [0, .125], [1, .125], [2.75, 0], [5.5, .125],
+    [.75, 1.5], [2, 1.5], [3.5, 1.5], [4.75, 1.5],
+    [0, 3], [2.75, 2.875], [4.5, 3], [5.5, 3],
+    [.5, 0, 1], [5, 0, 1], [.5, 2.875, 1], [5, 2.875, 1],
+  ]),
   ...earlyBoards, countingBoards[0], ...challenges,
 ]
 
@@ -55,8 +81,11 @@ export function unlocked(level: number, completed: number) {
 
 export function boardFor(game: Game) {
   const board = levels[game.level - 1]
-  const old = original[game.level - 1]
-  if (old && !isPattern(game.faces[0]) && old.slots.length === game.faces.length) return old
+  if (!game.layoutVersion) {
+    const old = original[game.level - 1]
+    if (old && !isPattern(game.faces[0]) && old.slots.length === game.faces.length) return old
+    if (game.level <= previousLayouts.length) return previousLayouts[game.level - 1]
+  }
   return board === countingBoards[0] ? countingBoards[game.formation ?? 0] : board
 }
 
@@ -64,6 +93,9 @@ export interface Game {
   level: number
   completed: number
   sound: boolean
+  // Deals saved before the gradual layouts have no version. Tile count
+  // alone cannot identify them, e.g. both Level 3 layouts have 12 tiles.
+  layoutVersion?: 2
   formation?: number
   faces: Face[]
   found: Face[]
@@ -94,6 +126,30 @@ function pickFaces(count: number, lookalikes: number, random: () => number) {
   return shuffle([...pairs, ...shuffle(singles, random).slice(0, count - pairs.length)], random)
 }
 
+// Keep the featured designs among the free pairs while moving them
+// around the board. Level 5 uses the dice to lead into counting.
+function teachingFaces(level: number, random: () => number) {
+  const board = levels[level - 1]
+  const pairs = board.slots.length / 2
+  const opening = level >= 13 ? 6 : 5
+  let compare: Face[]
+  let others: Face[]
+  if (level === 5) {
+    compare = [...families[0], ...families[6]]
+    others = [...shuffle(families.slice(1, 6), random)[0], 'football', 'basketball']
+  } else if (level < 6) {
+    compare = []
+    others = pickFaces(pairs, board.lookalikes, random)
+  } else {
+    const lesson = lessons[level - 6]
+    compare = lesson.compare
+    others = lesson.others.slice()
+  }
+  shuffle(others, random)
+  const top = shuffle([...compare, ...others.splice(0, opening - compare.length)], random)
+  return placePairs(board.slots, [...top, ...others], opening)
+}
+
 // Use roughly equal numbers from the three picture families on each board.
 // Keep the deal's removal route independent of the shuffled artwork.
 function dealChallenge({ slots, themes }: Challenge, random: () => number) {
@@ -102,18 +158,26 @@ function dealChallenge({ slots, themes }: Challenge, random: () => number) {
   const bag = groups.flatMap(group => group.splice(0, Math.floor(pairs / groups.length)))
   bag.push(...shuffle(groups.flat(), random).slice(0, pairs - bag.length))
 
-  const faces: Pattern[] = []
-  const opening = slots.filter(tile => free(tile, slots))
+  return placePairs(slots, shuffle(bag, random))
+}
+
+function placePairs(slots: Slot[], bag: Face[], openingPairs?: number) {
+  const faces: Face[] = []
+  const opening = new Set(slots.filter(tile => free(tile, slots)))
   let remaining = slots
-  for (const [move, face] of shuffle(bag, random).entries()) {
-    const open = remaining.filter(tile => free(tile, remaining))
-    // Clear the highest piles first. Leave a few immediate matches, then
-    // pair more of the visible tiles with ones waiting underneath.
-    if (open.length < 2) throw new Error('No open pair in counting board')
+  for (const [move, face] of bag.entries()) {
+    const fromTop = openingPairs !== undefined && move < openingPairs
+    const open = remaining.filter(tile => fromTop ? opening.has(tile) : free(tile, remaining))
+    // Opening comparisons need two tiles that are visible together.
+    // Then prefer a visible tile and one revealed by an earlier match.
+    if (open.length < 2) throw new Error('No open pair on board')
     const first = open.sort((a, b) => b.z - a.z).shift()!
     const score = (tile: Slot) => {
       const distance = Math.abs(first.x - tile.x) + Math.abs(first.y - tile.y)
-      return distance + (move >= 4 && !opening.includes(tile) ? 10 : 0)
+      const stagger = openingPairs === undefined
+        ? move >= 4 && !opening.has(tile)
+        : opening.has(first) !== opening.has(tile)
+      return distance + (stagger ? 10 : 0)
     }
     const second = open.sort((a, b) => score(b) - score(a))[0]
     faces[slots.indexOf(first)] = faces[slots.indexOf(second)] = face
@@ -129,6 +193,11 @@ export function deal(level: number, previous?: Game, random = Math.random): Game
     level, completed: previous?.completed ?? 0, sound: previous?.sound ?? true, faces: [], found: [],
   }
   const board = levels[level - 1]
+  if (level >= 3 && level <= 14) {
+    game.layoutVersion = 2
+    game.faces = teachingFaces(level, random)
+    return game
+  }
   if ('themes' in board) {
     game.faces = dealChallenge(board, random)
     return game
@@ -147,33 +216,14 @@ export function deal(level: number, previous?: Game, random = Math.random): Game
     game.faces = order.flat()
     return game
   }
-  const { slots, warmup, lookalikes } = board
+  const { slots, lookalikes } = board
   if (level === 1 && !game.completed) {
     game.faces = ['red pins', 'basketball', 'gold sailboat', 'red rocket', 'red rocket', 'gold sailboat', 'red pins', 'basketball']
     return game
   }
   const bag = pickFaces(slots.length / 2, lookalikes, random)
-  if (level === 5) {
-    // Introduce the two pin designs together, with all four free to tap.
-    for (const pins of families[0]) bag.push(...bag.splice(bag.indexOf(pins), 1))
-  }
-  for (const layer of [1, 0]) {
-    let remaining = slots.filter(slot => slot.z === layer)
-    while (remaining.length) {
-      const open = shuffle(remaining.filter(slot => warmup || free(slot, remaining)), random)
-      // Later levels stagger the pairs. A free tile's twin might be behind
-      // another row's end, so the player has to look beyond the first tile.
-      if (level >= 5) open.splice(4)
-      if (open.length % 2) open.pop()
-      if (!open.length) throw new Error('No open pair in level ' + level)
-      for (let i = 0; i < open.length; i += 2) {
-        const face = bag.pop()!
-        game.faces[slots.indexOf(open[i])] = face
-        game.faces[slots.indexOf(open[i + 1])] = face
-      }
-      remaining = remaining.filter(slot => !open.includes(slot))
-    }
-  }
+  // Warm-up boards have no blockers, so every shuffled order works.
+  game.faces = shuffle([...bag, ...bag], random)
   return game
 }
 
@@ -209,6 +259,7 @@ export function restore(saved: unknown): Game {
   const g = saved as Game | null
   if (!g || !Number.isInteger(g.completed) || g.completed < 0 || g.completed > levels.length ||
     !unlocked(g.level, g.completed) ||
+    (g.layoutVersion !== undefined && g.layoutVersion !== 2) ||
     (g.formation !== undefined && (!Number.isInteger(g.formation) || !countingBoards[g.formation])) ||
     typeof g.sound !== 'boolean' || !Array.isArray(g.found) || !Array.isArray(g.faces) ||
     g.faces.length !== boardFor(g).slots.length || g.found.length > g.faces.length / 2) {

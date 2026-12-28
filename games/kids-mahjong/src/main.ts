@@ -22,6 +22,14 @@ const message = el('message')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const narrow = matchMedia('(max-aspect-ratio: 3/4)')
 const lock = '<svg viewBox="0 0 40 40" class="lock" aria-hidden="true"><use href="#lock"/></svg>'
+// Load one source for each repeated symbol. In particular, an
+// offline board can need dozens of copies the first time a suit appears.
+const symbols = new Map(Object.entries(marks).map(([code, name]) => {
+  const image = new Image()
+  image.alt = ''
+  image.src = './art/' + name + '.webp'
+  return [code, image]
+}))
 const settings = deviceStore(metadata.storageKey + '.audio')
 const preferences = settings.read() as { music?: boolean, effects?: boolean } | null
 const audio = { music: preferences?.music !== false, effects: preferences?.effects !== false }
@@ -240,10 +248,7 @@ function draw() {
       for (const row of rows) {
         const line = document.createElement('span')
         for (const code of row) {
-          const img = new Image()
-          img.src = './art/' + marks[code as keyof typeof marks] + '.webp'
-          img.alt = ''
-          line.append(img)
+          line.append(symbols.get(code)!.cloneNode())
         }
         pattern.append(line)
       }
