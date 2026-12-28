@@ -48,13 +48,22 @@
         <button class="round" id="pause" aria-label="Pause game">
           <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="8" width="17" height="48" rx="8"/><rect x="37" y="8" width="17" height="48" rx="8"/></svg>
         </button>
-        <button class="round" id="back" aria-label="Game Room" hidden><svg aria-hidden="true"><use href="#house"/></svg></button>
+        <button class="round" id="back" aria-label="Game Room" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#house"/></svg></button>
+        <button class="round" id="sound" aria-label="Mute sound"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#speaker"/></svg></button>
       </div>
-      <h1>Kids Mahjong</h1>
-      <p id="message" role="status"></p>
+      <h1><span class="sr-only">Kids Mahjong</span><span id="level"></span></h1>
       <div class="controls right">
-        <button class="round" id="sound" aria-label="Mute sound"><svg aria-hidden="true"><use href="#speaker"/></svg></button>
-        <button id="hint" class="gold"><svg aria-hidden="true"><use href="#bulb"/></svg>Hint</button>
+        <div id="progress" role="progressbar" aria-label="Pairs found" aria-valuemin="0">
+          <svg id="pair-icon" viewBox="0 0 80 60" aria-hidden="true">
+            <g stroke="#bc8837" stroke-width="2" fill="#fff0ca">
+              <rect x="37" y="9" width="34" height="46" rx="6" transform="rotate(12 54 32)"/>
+              <rect x="8" y="8" width="34" height="46" rx="6" transform="rotate(-12 25 31)"/>
+            </g>
+            <g fill="#073e38"><circle cx="18" cy="22" r="3.6"/><circle cx="25" cy="31" r="3.6"/><circle cx="32" cy="40" r="3.6"/><circle cx="62" cy="23" r="3.6"/><circle cx="55" cy="32" r="3.6"/><circle cx="49" cy="41" r="3.6"/></g>
+          </svg>
+          <span><span id="remaining"></span><span id="unit"></span></span>
+        </div>
+        <button id="hint" class="gold" aria-label="Hint"><svg aria-hidden="true"><use href="#bulb"/></svg>Hint</button>
       </div>
     </header>
     <section id="play-area" aria-label="Matching tiles">
@@ -65,19 +74,21 @@
         <button class="gold action" id="next"><svg aria-hidden="true"><use href="#play"/></svg><span>Next level</span></button>
       </div>
     </section>
-    <footer>
-      <div id="score">
-        <span id="level"></span>
-        <div id="stars" role="progressbar" aria-label="Pairs found" aria-valuemin="0"></div>
-      </div>
-    </footer>
+    <footer><p id="message" role="status"></p></footer>
   </main>
   <dialog aria-labelledby="pause-title">
     <h2 id="pause-title">Paused</h2>
     <p id="rules"></p>
     <button id="resume" class="gold action" autofocus><svg aria-hidden="true"><use href="#play"/></svg>Resume</button>
-    <h3>Choose a level</h3>
-    <div id="levels"></div>
+    <div class="audio-options">
+      <button id="music" role="switch">Music <span></span></button>
+      <button id="effects" role="switch">Effects <span></span></button>
+    </div>
+    <div id="level-picker">
+      <h3>Choose a level</h3>
+      <div id="levels"></div>
+    </div>
+    <a id="regular" href="./" hidden>Back to my game</a>
     <button id="exit" hidden><svg aria-hidden="true"><use href="#house"/></svg>Game Room</button>
     <p id="offline"></p>
     <p id="storage" hidden>Progress lasts until you close the game.</p>

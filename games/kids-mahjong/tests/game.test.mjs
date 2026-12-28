@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { families, pictures, deal, hint, levels, match, openTiles, restore, won } from '../src/game.ts'
+import { patterns, marks, countingBoard, isPattern } from '../src/patterns.ts'
+import { boardFor, families, pictures, deal, hint, levels, match, openTiles, restore, won } from '../src/game.ts'
 
 const start = level => deal(level, { completed: level - 1, sound: true })
 
@@ -62,13 +63,14 @@ test('all layouts fit the available artwork and every possible sequence of valid
     }
     for (let seed = 1; seed <= 6; seed++) {
       let s = seed
-      const game = deal(index + 1, { completed: index, sound: false }, () => (s = s * 16807 % 2147483647) / 2147483647)
+      const completed = layout === countingBoard && seed > 1 ? index + 1 : index
+      const game = deal(index + 1, { completed, sound: false }, () => (s = s * 16807 % 2147483647) / 2147483647)
       assert.equal(game.faces.length, layout.slots.length)
       const close = families.filter(group => group.every(face => game.faces.includes(face)))
       assert.equal(close.length, layout.lookalikes)
-      if (game.level >= 2) assert.ok(close.includes(families[0]))
+      if (game.level >= 2 && layout !== countingBoard) assert.ok(close.includes(families[0]))
       for (const face of game.faces) {
-        assert.ok(pictures.includes(face))
+        assert.ok(layout === countingBoard ? isPattern(face) : pictures.includes(face))
         assert.equal(game.faces.filter(f => f === face).length, 2)
       }
       const seen = new Set()
@@ -120,4 +122,53 @@ test('invalid saves, repeated matches and unsolvable deals start safely', () => 
     { ...g, found: [g.faces[4]] },
     { ...start(4), faces: ['blue pins','red rocket','basketball','red balloon','green car','blue pins','red balloon','blue kite','red rocket','blue kite','green car','basketball'] },
   ]) assert.deepEqual(restore(data), deal(1))
+})
+
+test('counting patterns are unique, complete and require exact colours in the right places', () => {
+  const game = start(15)
+  const open = openTiles(game)
+  assert.equal(open.length, 17)
+  assert.equal(game.faces.length, 32)
+  assert.equal(new Set(Object.values(patterns).map(rows => rows.join('/'))).size, 16)
+  for (const rows of Object.values(patterns)) {
+    for (const mark of rows.join('')) {
+      assert.ok(marks[mark])
+      assert.ok(existsSync(new URL('../public/art/' + marks[mark] + '.webp', import.meta.url)))
+    }
+  }
+  const red = 'six red pins'
+  const top = 'six pins, blue at the top corners'
+  const bottom = 'six pins, blue at the bottom corners'
+  assert.deepEqual(patterns[red], ['RRR','RRR'])
+  assert.deepEqual(patterns[top], ['BRB','RRR'])
+  assert.deepEqual(patterns[bottom], ['RRR','BRB'])
+  for (const name of [red, top, bottom]) {
+    assert.ok(open.includes(game.faces.indexOf(name)) && open.includes(game.faces.lastIndexOf(name)))
+  }
+  assert.equal(match(game, game.faces.indexOf(red), game.faces.indexOf(top)), false)
+  assert.equal(match(game, game.faces.indexOf(top), game.faces.indexOf(bottom)), false)
+  assert.equal(match(game, game.faces.indexOf('five gold stars'), game.faces.indexOf('six gold stars')), false)
+  const i = game.faces.lastIndexOf(top)
+  assert.ok(!open.includes(i - 1))
+  assert.ok(match(game, ...hint(game, i)))
+  assert.ok(openTiles(game).includes(i - 1))
+  assert.deepEqual(restore(game), game)
+  assert.equal(restore({ ...game, faces: game.faces.map(name => name === red ? 'basketball' : name) }).level, 1)
+})
+
+test('an old last-level save finishes on its original board and redeals as a counting puzzle', () => {
+  const old = {
+    level: 15, completed: 14, sound: false, found: ['red rocket'],
+    faces: [
+      'red rocket','three dots','gold sailboat','red car','red pins','red sailboat','green car','gold sailboat',
+      'three dots','red rocket','blue rocket','five dots','blue pins','red car','blue balloon','green car',
+      'red pins','football','red balloon','red balloon','football','blue balloon','red sailboat','blue pins',
+      'five dots','blue rocket','basketball','blue kite','blue kite','purple kite','purple kite','basketball',
+    ],
+  }
+  const restored = restore(old)
+  assert.deepEqual(restored, old)
+  assert.notEqual(boardFor(restored), countingBoard)
+  while (!won(restored)) assert.ok(match(restored, ...hint(restored)))
+  assert.equal(boardFor(deal(15, restored)), countingBoard)
 })
